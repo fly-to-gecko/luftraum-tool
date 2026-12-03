@@ -8,29 +8,37 @@ import { fingerprint } from './fingerprint.js';
 
 export const DECISIONS_FORMAT = 2;
 export const DEFAULT_EXPORT = 'openaip-auswahl.txt';
+export const DEFAULT_AIRPORT_EXPORT = 'openaip-flugplaetze.cup';
 
-const EXPORT_NAME_RE = /^[\w.\- ]+\.txt$/i;
+/** Art eines Bearbeitungsstands: Lufträume → OpenAir (.txt), Flugplätze → SeeYou (.cup). */
+export const KIND_EXT = Object.freeze({ airspace: 'txt', airport: 'cup' });
 
-export function isValidExportName(name) {
-  return EXPORT_NAME_RE.test(String(name ?? '').trim());
+export function kindOf(selection) {
+  return selection?.kind === 'airport' ? 'airport' : 'airspace';
+}
+
+export function isValidExportName(name, kind = 'airspace') {
+  const ext = KIND_EXT[kind] ?? 'txt';
+  return /^[\w.\- ]+$/.test(String(name ?? '').trim()) && String(name).trim().toLowerCase().endsWith(`.${ext}`);
 }
 
 /** Dateiname aus einem Anzeigenamen, z. B. "Sperrgebiete CH" → "sperrgebiete-ch.txt" */
-export function exportNameFor(name) {
+export function exportNameFor(name, kind = 'airspace') {
   const base = String(name ?? '')
     .normalize('NFD').replace(/[̀-ͯ]/g, '')
     .replace(/ß/g, 'ss').toLowerCase()
     .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-  return `${base || 'auswahl'}.txt`;
+  return `${base || 'auswahl'}.${KIND_EXT[kind] ?? 'txt'}`;
 }
 
 function newId(now) {
   return `sel-${now.getTime().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 }
 
-function makeSelection({ name, exportName, removed = [], now = new Date() }) {
+function makeSelection({ name, exportName, removed = [], kind = 'airspace', now = new Date() }) {
   return {
     id: newId(now),
+    kind,
     name,
     exportName,
     createdAt: now.toISOString(),
@@ -40,11 +48,25 @@ function makeSelection({ name, exportName, removed = [], now = new Date() }) {
 }
 
 export function emptyDecisions({ now = new Date(), exportName = DEFAULT_EXPORT } = {}) {
-  return {
+  return ensureDefaults({
     format: DECISIONS_FORMAT,
     updatedAt: null,
     selections: [makeSelection({ name: 'Hauptdatei', exportName, now })],
-  };
+  }, { now });
+}
+
+/** Sorgt dafür, dass es mindestens einen Luftraum- und einen Flugplatz-Stand gibt. */
+export function ensureDefaults(decisions, { now = new Date() } = {}) {
+  const sels = decisions.selections;
+  const add = [];
+  if (!sels.some((x) => kindOf(x) === 'airspace')) add.push(makeSelection({ name: 'Hauptdatei', exportName: DEFAULT_EXPORT, now }));
+  if (!sels.some((x) => kindOf(x) === 'airport')) {
+    const taken = new Set(sels.map((x) => x.exportName.toLowerCase()));
+    let file = DEFAULT_AIRPORT_EXPORT;
+    for (let n = 2; taken.has(file); n++) file = `openaip-flugplaetze-${n}.cup`;
+    add.push(makeSelection({ name: 'Flugplätze', exportName: file, kind: 'airport', now }));
+  }
+  return add.length ? { ...decisions, selections: [...sels, ...add] } : decisions;
 }
 
 /** Einlesen, prüfen und ältere Formate übernehmen. */
@@ -60,19 +82,20 @@ export function parseDecisions(json, { exportName = DEFAULT_EXPORT } = {}) {
     base.selections[0].removed = d.removed;
     return parseDecisions(base);
   }
+  for (const x of d.selections ?? []) if (x && !x.kind) x.kind = 'airspace';
   if (!Array.isArray(d.selections) || !d.selections.length) {
     throw new Error('decisions.json enthält keine Bearbeitungsstände');
   }
   const names = new Set();
   for (const s of d.selections) {
     if (typeof s?.id !== 'string' || !Array.isArray(s.removed)) throw new Error('Bearbeitungsstand ohne ID oder Löschliste');
-    if (!isValidExportName(s.exportName)) throw new Error(`Ungültiger Dateiname „${s.exportName}“`);
+    if (!isValidExportName(s.exportName, kindOf(s))) throw new Error(`Ungültiger Dateiname „${s.exportName}“`);
     const key = s.exportName.toLowerCase();
     if (names.has(key)) throw new Error(`Dateiname „${s.exportName}“ ist doppelt vergeben`);
     names.add(key);
     for (const r of s.removed) if (typeof r?.id !== 'string') throw new Error('Eintrag in der Löschliste ohne ID');
   }
-  return d;
+  return ensureDefaults(d);
 }
 
 export function getSelection(decisions, id) {
@@ -87,20 +110,23 @@ function replaceSelection(decisions, sel, now) {
   };
 }
 
-function checkExportName(decisions, exportName, exceptId) {
-  if (!isValidExportName(exportName)) throw new Error('Dateiname muss auf .txt enden und darf keine Ordner enthalten.');
+function checkExportName(decisions, exportName, exceptId, kind = 'airspace') {
+  if (!isValidExportName(exportName, kind)) {
+    throw new Error(`Dateiname muss auf .${KIND_EXT[kind]} enden und darf keine Ordner enthalten.`);
+  }
   const clash = decisions.selections.find((s) => s.id !== exceptId && s.exportName.toLowerCase() === exportName.trim().toLowerCase());
   if (clash) throw new Error(`„${exportName}“ wird schon von „${clash.name}“ verwendet.`);
 }
 
 /** Neuer Stand: leer (alles enthalten) oder als Kopie eines vorhandenen. */
-export function addSelection(decisions, { name, exportName, copyFrom = null, now = new Date() }) {
+export function addSelection(decisions, { name, exportName, copyFrom = null, kind = 'airspace', now = new Date() }) {
   const n = String(name ?? '').trim();
   if (!n) throw new Error('Bitte einen Namen angeben.');
-  const file = (exportName ?? exportNameFor(n)).trim();
-  checkExportName(decisions, file);
   const src = copyFrom ? getSelection(decisions, copyFrom) : null;
-  const sel = makeSelection({ name: n, exportName: file, removed: src ? src.removed.map((r) => ({ ...r })) : [], now });
+  const k = src ? kindOf(src) : kind;
+  const file = (exportName ?? exportNameFor(n, k)).trim();
+  checkExportName(decisions, file, null, k);
+  const sel = makeSelection({ name: n, exportName: file, kind: k, removed: src ? src.removed.map((r) => ({ ...r })) : [], now });
   return { decisions: { ...decisions, updatedAt: now.toISOString(), selections: [...decisions.selections, sel] }, id: sel.id };
 }
 
@@ -112,14 +138,17 @@ export function updateSelectionMeta(decisions, id, { name, exportName }, { now =
     next.name = String(name).trim();
   }
   if (exportName !== undefined) {
-    checkExportName(decisions, exportName, id);
+    checkExportName(decisions, exportName, id, kindOf(sel));
     next.exportName = exportName.trim();
   }
   return replaceSelection(decisions, next, now);
 }
 
 export function deleteSelection(decisions, id, { now = new Date() } = {}) {
-  if (decisions.selections.length <= 1) throw new Error('Der letzte Bearbeitungsstand kann nicht gelöscht werden.');
+  const kind = kindOf(getSelection(decisions, id));
+  if (decisions.selections.filter((x) => kindOf(x) === kind).length <= 1) {
+    throw new Error(`Der letzte ${kind === 'airport' ? 'Flugplatz' : 'Luftraum'}-Stand kann nicht gelöscht werden.`);
+  }
   return { ...decisions, updatedAt: now.toISOString(), selections: decisions.selections.filter((s) => s.id !== id) };
 }
 
@@ -182,7 +211,7 @@ export function selectionToFile(selection, { snapshot = null, now = new Date() }
     version: 1,
     savedAt: now.toISOString(),
     data: snapshot ? { fetchedAt: snapshot.fetchedAt, dataDate: snapshot.dataDate, countries: Object.keys(snapshot.countries ?? {}) } : null,
-    selection: { name: selection.name, exportName: selection.exportName, removed: selection.removed },
+    selection: { kind: kindOf(selection), name: selection.name, exportName: selection.exportName, removed: selection.removed },
   };
 }
 
@@ -190,8 +219,9 @@ export function selectionToFile(selection, { snapshot = null, now = new Date() }
 function freeExportName(decisions, wanted) {
   const taken = new Set(decisions.selections.map((s) => s.exportName.toLowerCase()));
   if (!taken.has(wanted.toLowerCase())) return wanted;
-  const base = wanted.replace(/\.txt$/i, '');
-  for (let n = 2; ; n++) if (!taken.has(`${base}-${n}.txt`.toLowerCase())) return `${base}-${n}.txt`;
+  const ext = wanted.match(/\.(\w+)$/)?.[1] ?? 'txt';
+  const base = wanted.replace(/\.\w+$/, '');
+  for (let n = 2; ; n++) if (!taken.has(`${base}-${n}.${ext}`.toLowerCase())) return `${base}-${n}.${ext}`;
 }
 
 /** Gesicherten Stand als NEUEN Bearbeitungsstand übernehmen. */
@@ -205,7 +235,8 @@ export function selectionFromFile(decisions, json, { now = new Date() } = {}) {
   const names = new Set(decisions.selections.map((s) => s.name));
   let name = String(f.selection.name || 'Geladener Stand').trim();
   if (names.has(name)) name = `${name} (geladen ${now.toISOString().slice(0, 10)})`;
-  const wanted = isValidExportName(f.selection.exportName) ? f.selection.exportName.trim() : exportNameFor(name);
-  const sel = makeSelection({ name, exportName: freeExportName(decisions, wanted), removed: f.selection.removed, now });
+  const kind = kindOf(f.selection);
+  const wanted = isValidExportName(f.selection.exportName, kind) ? f.selection.exportName.trim() : exportNameFor(name, kind);
+  const sel = makeSelection({ name, kind, exportName: freeExportName(decisions, wanted), removed: f.selection.removed, now });
   return { decisions: { ...decisions, updatedAt: now.toISOString(), selections: [...decisions.selections, sel] }, id: sel.id };
 }

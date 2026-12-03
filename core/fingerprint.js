@@ -6,7 +6,9 @@ import { countriesOf } from './snapshot.js';
 const R = 6371.0088; // mittlerer Erdradius in km
 
 function outerRing(as) {
-  return as.geometry?.type === 'Polygon' ? as.geometry.coordinates?.[0] ?? [] : [];
+  if (as.geometry?.type === 'Polygon') return as.geometry.coordinates?.[0] ?? [];
+  if (as.geometry?.type === 'Point' && as.geometry.coordinates?.length >= 2) return [as.geometry.coordinates];
+  return [];
 }
 
 /** FNV-1a 32 Bit über die auf ~10 m gerundeten Koordinaten. */
@@ -39,6 +41,7 @@ export function bbox(as) {
 /** Fläche (km²) und Schwerpunkt über eine lokale Projektion – für Abgleich genau genug. */
 export function areaAndCentroid(as) {
   const ring = outerRing(as);
+  if (ring.length === 1) return { areaKm2: 0, centroid: [ring[0][0], ring[0][1]] }; // Punkt (Flugplatz)
   if (ring.length < 3) return { areaKm2: 0, centroid: null };
   const lat0 = (ring.reduce((s, p) => s + p[1], 0) / ring.length) * Math.PI / 180;
   const kx = R * Math.cos(lat0) * Math.PI / 180;
@@ -68,6 +71,7 @@ export function fingerprint(as) {
   return {
     id: as._id,
     name: as.name,
+    ...(as.icaoCode ? { icaoCode: as.icaoCode } : {}),
     type: as.type,
     icaoClass: as.icaoClass,
     country: countriesOf(as),

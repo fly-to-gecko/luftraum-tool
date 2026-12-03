@@ -74,10 +74,10 @@ test('Mehrere Bearbeitungsstände', () => {
   assert.equal(getSelection(d, sperr).name, 'Sperr');
 
   const json = JSON.stringify(d);
-  assert.equal(parseDecisions(json).selections.length, 2);
+  assert.equal(parseDecisions(json).selections.length, 3, 'Hauptdatei, Flugplätze, Sperrgebiete');
 
   d = deleteSelection(d, sperr);
-  assert.equal(d.selections.length, 1);
+  assert.equal(d.selections.filter((x) => x.kind === 'airspace').length, 1);
   assert.throws(() => deleteSelection(d, main));
   assert.equal(exportNameFor('Äußere Zone!'), 'aussere-zone.txt');
 });
@@ -86,7 +86,9 @@ test('Format 1 wird übernommen', () => {
   const old = { format: 1, updatedAt: '2026-12-03T08:00:00.000Z', removed: [{ id: 'x', name: 'alt' }] };
   const d = parseDecisions(JSON.stringify(old), { exportName: 'mein.txt' });
   assert.equal(d.format, 2);
-  assert.equal(d.selections.length, 1);
+  assert.equal(d.selections.length, 2, 'plus automatischer Flugplatz-Stand');
+  assert.equal(d.selections[0].kind, 'airspace');
+  assert.equal(d.selections[1].kind, 'airport');
   assert.equal(d.selections[0].exportName, 'mein.txt');
   assert.equal(d.selections[0].removed[0].id, 'x');
   assert.throws(() => parseDecisions('{"foo":1}'));

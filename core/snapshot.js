@@ -3,32 +3,47 @@
 // Array) und kommen dann bei mehreren Länderabfragen vor – sie werden hier
 // über die openAIP-ID zusammengeführt.
 
-export const SNAPSHOT_FORMAT = 1;
+export const SNAPSHOT_FORMAT = 2; // 2: zusätzlich Flugplätze (airports)
 
-/**
- * @param {{ country: string, items: object[], fetchedAt?: string }[]} results Ergebnisse je Land
- * @param {{ fetchedAt?: Date }} [meta]
- */
-export function buildSnapshot(results, meta = {}) {
-  const fetchedAt = (meta.fetchedAt ?? new Date()).toISOString();
+function mergeById(lists) {
   const byId = new Map();
-  const countries = {};
-  for (const { country, items, fetchedAt: cf } of results) {
-    countries[country] = { count: items.length, fetchedAt: cf ?? fetchedAt };
-    for (const item of items) {
+  for (const list of lists) {
+    for (const item of list) {
       const prev = byId.get(item._id);
       if (!prev || String(item.updatedAt ?? '') > String(prev.updatedAt ?? '')) byId.set(item._id, item);
     }
   }
-  const airspaces = [...byId.values()].sort((a, b) => a._id.localeCompare(b._id));
+  return [...byId.values()].sort((a, b) => a._id.localeCompare(b._id));
+}
+
+/**
+ * @param {{ country: string, items: object[], airports?: object[], fetchedAt?: string }[]} results Ergebnisse je Land
+ *   items = Lufträume, airports = Flugplätze (fehlt bei sehr alten Ständen)
+ * @param {{ fetchedAt?: Date }} [meta]
+ */
+export function buildSnapshot(results, meta = {}) {
+  const fetchedAt = (meta.fetchedAt ?? new Date()).toISOString();
+  const countries = {};
+  for (const { country, items, airports, fetchedAt: cf } of results) {
+    countries[country] = { count: items.length, fetchedAt: cf ?? fetchedAt };
+    if (Array.isArray(airports)) countries[country].airportCount = airports.length;
+  }
+  const airspaces = mergeById(results.map((r) => r.items));
+  const airports = mergeById(results.map((r) => r.airports ?? []));
   return {
     format: SNAPSHOT_FORMAT,
     source: 'openAIP Core API',
     fetchedAt,
-    dataDate: newestUpdate(airspaces),
+    dataDate: newestUpdate([...airspaces, ...airports]),
     countries,
     airspaces,
+    airports,
   };
+}
+
+/** Enthält der Snapshot für dieses Land schon Flugplätze? (ältere Snapshots: nein) */
+export function hasAirports(snapshot, country) {
+  return Number.isInteger(snapshot?.countries?.[country]?.airportCount);
 }
 
 /** Abrufzeit eines Landes im Snapshot (ältere Snapshots: Gesamt-Abrufzeit). */
@@ -45,7 +60,9 @@ export function mergeSnapshot(prev, keep, fresh, meta = {}) {
   for (const c of keep) {
     if (!prev?.countries?.[c]) continue;
     const items = prev.airspaces.filter((a) => countriesOf(a).includes(c));
-    results.push({ country: c, items, fetchedAt: countryFetchedAt(prev, c) });
+    const r = { country: c, items, fetchedAt: countryFetchedAt(prev, c) };
+    if (hasAirports(prev, c)) r.airports = (prev.airports ?? []).filter((a) => countriesOf(a).includes(c));
+    results.push(r);
   }
   return buildSnapshot([...results, ...fresh], meta);
 }

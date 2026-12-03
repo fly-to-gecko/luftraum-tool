@@ -8,6 +8,7 @@ export const PATHS = Object.freeze({
   toolDir: 'luftraum-tool',
   decisions: 'luftraum-tool/decisions.json',
   airspaceDir: 'airspace',
+  waypointDir: 'waypoints',
 });
 
 export const snapshotPath = (date) => `${PATHS.toolDir}/snapshot-${date}.json`;
@@ -154,7 +155,7 @@ export class BrowserStore {
       localStorage.setItem(`luftraum-tool:${path}`, text);
       return 'Browserspeicher';
     }
-    if (path.startsWith(`${PATHS.airspaceDir}/`)) {
+    if (path.startsWith(`${PATHS.airspaceDir}/`) || path.startsWith(`${PATHS.waypointDir}/`)) {
       const { name } = splitPath(path);
       const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
       const a = Object.assign(document.createElement('a'), { href: url, download: name });

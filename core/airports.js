@@ -1,0 +1,179 @@
+// Flugplätze aus openAIP: Arten, Pisten, Farben, Filter und SeeYou-Stil für XCSoar.
+// Quelle der Aufzählungen: openAIP Core API, airport-schema.json.
+
+import { countriesOf } from './snapshot.js';
+
+/** openAIP-Platzart → Anzeige und Gruppe. */
+export const AIRPORT_TYPES = Object.freeze({
+  0: { name: 'Flughafen', group: 'airport' },
+  1: { name: 'Segelfluggelände', group: 'glider' },
+  2: { name: 'Flugplatz (zivil)', group: 'airfield' },
+  3: { name: 'Internationaler Flughafen', group: 'airport' },
+  4: { name: 'Hubschrauberlandeplatz (militärisch)', group: 'heli' },
+  5: { name: 'Militärflugplatz', group: 'military' },
+  6: { name: 'UL-Gelände', group: 'ul' },
+  7: { name: 'Hubschrauberlandeplatz', group: 'heli' },
+  8: { name: 'Flugplatz geschlossen', group: 'closed' },
+  9: { name: 'Flughafen/Flugplatz IFR', group: 'airport' },
+  10: { name: 'Wasserflugplatz', group: 'water' },
+  11: { name: 'Landestreifen', group: 'strip' },
+  12: { name: 'Agrar-Landestreifen', group: 'strip' },
+  13: { name: 'Altiport', group: 'airfield' },
+});
+
+export const AIRPORT_GROUPS = Object.freeze({
+  airport: { label: 'Flughäfen', color: '#1e4fc4' },
+  airfield: { label: 'Flugplätze', color: '#2e7d32' },
+  glider: { label: 'Segelfluggelände', color: '#c9a400' },
+  military: { label: 'Militärflugplätze', color: '#6d4c41' },
+  ul: { label: 'UL-Gelände', color: '#ef6c00' },
+  strip: { label: 'Landestreifen / Agrar', color: '#8d6e63' },
+  water: { label: 'Wasserflugplätze', color: '#0097a7' },
+  heli: { label: 'Hubschrauberlandeplätze', color: '#8e24aa' },
+  closed: { label: 'Geschlossen', color: '#9e9e9e' },
+});
+
+export function airportGroup(a) {
+  return AIRPORT_TYPES[a.type]?.group ?? 'airfield';
+}
+
+export function describeAirportType(a) {
+  return AIRPORT_TYPES[a.type]?.name ?? `Art ${a.type}`;
+}
+
+const SURFACES = ['Asphalt', 'Beton', 'Gras', 'Sand', 'Wasser', 'Bitumen', 'Ziegel', 'Makadam', 'Stein', 'Korallen',
+  'Lehm', 'Laterit', 'Schotter', 'Erde', 'Eis', 'Schnee', 'Gummibelag', 'Metall', 'Landematten', 'Stahlplatten', 'Holz',
+  'Mischbelag', 'unbekannt'];
+const PAVED = new Set([0, 1, 5, 6, 7, 8, 16, 17, 18, 19, 21]);
+
+export function surfaceName(code) {
+  return SURFACES[code] ?? 'unbekannt';
+}
+
+/** Befestigt (true), unbefestigt (false) oder unbekannt (null). */
+export function isPaved(runway) {
+  const c = runway?.surface?.mainComposite;
+  if (c === undefined || c === null || c === 22) return null;
+  return PAVED.has(c);
+}
+
+/**
+ * Hauptpiste für XCSoar (nur eine pro Platz möglich):
+ * in Betrieb vor geschlossen, als Hauptpiste markiert, dann die längste.
+ */
+export function mainRunway(a) {
+  const list = (a.runways ?? []).filter((r) => r?.operations !== 2);
+  if (!list.length) return null;
+  const len = (r) => r.dimension?.length?.value ?? 0;
+  return [...list].sort((x, y) => (x.operations ?? 0) - (y.operations ?? 0)
+    || Number(!!y.mainRunway) - Number(!!x.mainRunway) || len(y) - len(x))[0];
+}
+
+/** Längste Piste in Metern (für den Filter „Piste mindestens“). */
+export function longestRunwayM(a) {
+  return Math.max(0, ...(a.runways ?? []).map((r) => r.dimension?.length?.value ?? 0));
+}
+
+/** Pisten zusammengefasst: Gegenrichtungen (09 + 27) als eine Zeile. */
+export function describeRunways(a) {
+  const seen = new Set();
+  const out = [];
+  for (const r of a.runways ?? []) {
+    const len = r.dimension?.length?.value;
+    const wid = r.dimension?.width?.value;
+    const key = `${len}|${wid}|${r.surface?.mainComposite}|${Math.round(((r.trueHeading ?? 0) % 180) / 10)}`;
+    const same = out.find((o) => o.key === key && !o.pair);
+    if (same && !seen.has(r.designator)) {
+      same.pair = r.designator;
+      seen.add(r.designator);
+      continue;
+    }
+    seen.add(r.designator);
+    out.push({ key, r, len, wid });
+  }
+  return out.map(({ r, len, wid, pair }) => {
+    const des = pair ? `${r.designator}/${pair}` : r.designator;
+    const dims = len ? `${len}${wid ? ` × ${wid}` : ''} m` : 'Maße unbekannt';
+    const state = r.operations === 2 ? ', geschlossen' : r.operations === 1 ? ', vorübergehend geschlossen' : '';
+    return `${des}: ${dims}, ${surfaceName(r.surface?.mainComposite)}${state}`;
+  });
+}
+
+const TOWING = ['Eigenstart', 'Winde', 'F-Schlepp', 'Autoschlepp', 'Gummiseil', 'Schwerkraft'];
+export function describeTowing(a) {
+  return (a.services?.gliderTowing ?? []).map((t) => TOWING[t] ?? `Art ${t}`);
+}
+
+const FREQ_TYPES = ['Approach', 'Vorfeld', 'Arrival', 'Center', 'CTAF', 'Delivery', 'Departure', 'FIS', 'Segelflug',
+  'Ground', 'Info', 'Multicom', 'Unicom', 'Radar', 'Turm', 'ATIS', 'Radio', 'Sonstige', 'AIRMET', 'AWOS', 'Befeuerung',
+  'VOLMET', 'AFIS', 'ASOS', 'AWIS', 'Notfall', 'Clearance', 'RCO', 'GCO', 'FSS', 'Klasse C', 'Klasse B', 'VFR Advisory', 'TRSA'];
+export function frequencyType(f) {
+  return FREQ_TYPES[f?.type] ?? '';
+}
+
+/** Primäre Frequenz, sonst Turm/Info/Radio/Segelflug, sonst die erste. */
+export function primaryFrequency(a) {
+  const list = (a.frequencies ?? []).filter((f) => /^\d{3}\.\d{1,3}$/.test(String(f?.value)));
+  if (!list.length) return null;
+  return list.find((f) => f.primary)
+    ?? list.find((f) => [14, 10, 16, 8, 22, 4].includes(f.type))
+    ?? list[0];
+}
+
+/**
+ * SeeYou-Stil für XCSoar: 2 Gras-Flugplatz, 3 Außenlandefeld, 4 Segelfluggelände,
+ * 5 befestigter Flugplatz – diese gelten in XCSoar als landbar. 1 = normaler
+ * Wegpunkt (Hubschrauber, geschlossen, Wasser: für Segelflugzeuge nicht landbar).
+ */
+export function cupStyle(a) {
+  switch (airportGroup(a)) {
+    case 'glider': return 4;
+    case 'heli': case 'closed': case 'water': return 1;
+    default: break;
+  }
+  if (a.type === 12) return 3;
+  const paved = isPaved(mainRunway(a));
+  if (paved === null) return airportGroup(a) === 'airport' ? 5 : 2;
+  return paved ? 5 : 2;
+}
+
+// ---- Filter ------------------------------------------------------------------------
+
+/** Platzarten (ODER-verknüpft). */
+export const AIRPORT_TYPE_FILTERS = Object.freeze(Object.entries(AIRPORT_GROUPS).map(([key, g]) => ({
+  key, label: g.label, test: (a) => airportGroup(a) === key,
+})));
+
+/** Eigenschaften (schränken zusätzlich ein – UND). */
+export const AIRPORT_PROP_FILTERS = Object.freeze([
+  { key: 'winch', label: 'Windenstart möglich', test: (a) => !!a.winchOnly || (a.services?.gliderTowing ?? []).includes(1) },
+  { key: 'tow', label: 'F-Schlepp möglich', test: (a) => (a.services?.gliderTowing ?? []).includes(2) },
+  { key: 'soft', label: 'Hauptpiste unbefestigt (Gras …)', test: (a) => isPaved(mainRunway(a)) === false },
+  { key: 'paved', label: 'Hauptpiste befestigt', test: (a) => isPaved(mainRunway(a)) === true },
+  { key: 'ppr', label: 'PPR (nur mit Genehmigung)', test: (a) => !!a.ppr },
+  { key: 'private', label: 'Privat', test: (a) => !!a.private },
+]);
+
+/**
+ * @param {object[]} airports
+ * @param {{ keys?: string[], props?: string[], countries?: string[], minRunwayM?: number|null, text?: string }} f
+ * @returns {Set<number>|null}
+ */
+export function highlightAirports(airports, f = {}) {
+  const types = AIRPORT_TYPE_FILTERS.filter((x) => f.keys?.includes(x.key)).map((x) => x.test);
+  const props = AIRPORT_PROP_FILTERS.filter((x) => f.props?.includes(x.key)).map((x) => x.test);
+  const countries = new Set(f.countries ?? []);
+  const minLen = Number.isFinite(f.minRunwayM) ? f.minRunwayM : null;
+  const text = f.text?.trim().toLowerCase() || '';
+  if (!types.length && !props.length && !countries.size && minLen === null && !text) return null;
+  const hits = new Set();
+  airports.forEach((a, i) => {
+    if (types.length && !types.some((t) => t(a))) return;
+    if (props.length && !props.every((t) => t(a))) return;
+    if (countries.size && !countriesOf(a).some((c) => countries.has(c))) return;
+    if (minLen !== null && longestRunwayM(a) < minLen) return;
+    if (text && !`${a.name ?? ''} ${a.icaoCode ?? ''}`.toLowerCase().includes(text)) return;
+    hits.add(i);
+  });
+  return hits;
+}

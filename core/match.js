@@ -28,6 +28,10 @@ const sameLimit = (x, y) => JSON.stringify(x ?? null) === JSON.stringify(y ?? nu
  * @returns {{ score: number, quality: 'sicher'|'wahrscheinlich', reason: string } | null}
  */
 export function scoreMatch(e, f) {
+  // Flugplätze: gleicher ICAO-Code in der Nähe ist eindeutig (auch wenn sich die Art ändert)
+  if (e.icaoCode && e.icaoCode === f.icaoCode && distanceKm(e.centroid, f.centroid) < 5) {
+    return { score: 1, quality: 'sicher', reason: 'gleicher ICAO-Code' };
+  }
   if (e.type !== f.type) return null;
   const sameName = normalizeName(e.name) === normalizeName(f.name);
   const limits = sameLimit(e.lowerLimit, f.lowerLimit) && sameLimit(e.upperLimit, f.upperLimit);
@@ -35,7 +39,9 @@ export function scoreMatch(e, f) {
     return { score: sameName ? 1 : 0.95, quality: 'sicher', reason: sameName ? 'gleiche Form und Name' : 'gleiche Form, neuer Name' };
   }
   const dist = distanceKm(e.centroid, f.centroid);
-  const ratio = e.areaKm2 > 0 && f.areaKm2 > 0 ? Math.min(e.areaKm2, f.areaKm2) / Math.max(e.areaKm2, f.areaKm2) : 0;
+  const points = e.points === 1 && f.points === 1; // beide Punkte (Flugplätze): Fläche zählt nicht
+  const ratio = points ? 1
+    : e.areaKm2 > 0 && f.areaKm2 > 0 ? Math.min(e.areaKm2, f.areaKm2) / Math.max(e.areaKm2, f.areaKm2) : 0;
   if (sameName && dist < 2 && ratio > 0.8) {
     return limits
       ? { score: 0.9, quality: 'sicher', reason: 'gleicher Name, Form fast gleich' }
@@ -62,9 +68,12 @@ export function findMatches(entries, airspaces, { fingerprints = null, exclude =
     byType.get(f.type).push(i);
   });
 
+  const byIcao = new Map();
+  fps.forEach((f, i) => { if (f.icaoCode && !exclude.has(f.id)) byIcao.set(f.icaoCode, [...(byIcao.get(f.icaoCode) ?? []), i]); });
   const candidates = [];
   for (const e of entries) {
-    for (const i of byType.get(e.type) ?? []) {
+    const pool = new Set([...(byType.get(e.type) ?? []), ...(e.icaoCode ? byIcao.get(e.icaoCode) ?? [] : [])]);
+    for (const i of pool) {
       const m = scoreMatch(e, fps[i]);
       if (m) candidates.push({ entry: e, index: i, ...m });
     }

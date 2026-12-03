@@ -2,7 +2,7 @@
 
 Lufträume mehrerer Länder von [openAIP](https://www.openaip.net) laden, auf einer Karte auswählen und bereinigen und als OpenAir-Datei für XCSoar exportieren.
 
-**Stand: Beta 0.5** – PC-Anwendung im Browser (Chrome/Chromium). Die Android-App (Phase 3) ist vorerst zurückgestellt.
+**Stand: Beta 0.6** – PC-Anwendung im Browser (Chrome/Chromium). Die Android-App (Phase 3) ist vorerst zurückgestellt.
 
 - Länder laden, Karte (OpenTopoMap/OSM), Klick-Info mit Auswahlliste bei Überlappung
 - Entfernen/Wiederherstellen (CTR nur mit Rückfrage), Liste der entfernten Lufträume
@@ -13,6 +13,7 @@ Lufträume mehrerer Länder von [openAIP](https://www.openaip.net) laden, auf ei
 - Länderauswahl: ganz Europa. „Karten von openAIP laden“ lädt nur fehlende oder bei openAIP geänderte Länder (kurze Prüfung je Land); „Karten neu laden erzwingen“ lädt alles neu
 - Bearbeitungsstand als Datei sichern und wieder laden; früher entfernte Lufträume werden in neuen Daten über einen Fingerabdruck wiedergefunden und als **Vorschlag** angezeigt (nicht automatisch entfernt)
 - „Entfernte prüfen“: alle entfernten Lufträume des Stands zur letzten Kontrolle hervorheben
+- **Flugplätze** (ab 0.6): openAIP-Flugplätze der gleichen Länder, als Punkte auf der Karte, mit eigenen Bearbeitungsständen (Art „Flugplätze“), Filtern (Platzart, Eigenschaften wie Windenstart/F-Schlepp/Belag/PPR, Pistenlänge, Name/ICAO, Länder), Entfernen, Vorschlägen nach Updates; Export als SeeYou-Wegpunktdatei (`.cup`) nach `waypoints/`
 - Hinweis auf neue Karten: beim Start (höchstens 1× pro Tag) oder per Knopf kurze Nachfrage bei openAIP je Land, ob es seit dem eigenen Datenstand Änderungen gibt; dazu Hinweis auf neue AIRAC-Zyklen
 - Export als OpenAir in `airspace/` des XCSoar-Ordners
 
@@ -29,7 +30,8 @@ Im Sync-Ordner entstehen:
 |---|---|
 | `luftraum-tool/snapshot-JJJJ-MM-TT.json` | openAIP-Rohdaten (Original); die letzten 3 bleiben erhalten |
 | `luftraum-tool/decisions.json` | deine Bearbeitungsstände mit ihren Löschlisten |
-| `airspace/<name>.txt` | je Bearbeitungsstand eine XCSoar-Datei (Original minus Löschliste) |
+| `airspace/<name>.txt` | je Luftraum-Stand eine OpenAir-Datei (Original minus Löschliste) |
+| `waypoints/<name>.cup` | je Flugplatz-Stand eine Wegpunktdatei (SeeYou CUP) |
 
 Lokal testen: `python3 -m http.server 8173 --bind 127.0.0.1` im Projektordner, dann http://localhost:8173.
 Entwicklungsmodus ohne Ordner: `http://localhost:8173/?snapshot=data/<snapshot>.json`.
@@ -42,7 +44,9 @@ vendor/   MapLibre GL 6.20 (BSD-3), lokal eingebunden
 core/      reines JavaScript ohne Oberfläche, läuft im Browser, in der Android-WebView und in Node
   openaip.js    Abruf über die openAIP Core API (alle Seiten, Wiederholung bei 429)
   snapshot.js   Rohdaten mehrerer Länder zusammenführen (über die openAIP-ID)
-  openair.js    OpenAir v2 für XCSoar (AC/AY, GND/FL/ft MSL/ft AGL, nur DP-Punkte, nur ASCII)
+  openair.js    OpenAir v2 für XCSoar
+  airports.js   Flugplatz-Arten, Pisten, Filter, SeeYou-Stil
+  cup.js        SeeYou-CUP-Ausgabe für XCSoar (AC/AY, GND/FL/ft MSL/ft AGL, nur DP-Punkte, nur ASCII)
   airac.js      AIRAC-Zyklen offline berechnen
   enums.js      openAIP-Typen und -Klassen
   categories.js Farben, Hervorhebungs-Filter, Höhenangaben

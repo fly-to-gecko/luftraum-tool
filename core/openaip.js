@@ -39,12 +39,13 @@ async function getJson(url, { apiKey, fetchImpl = globalThis.fetch, retries = 4,
 }
 
 /**
- * Alle Lufträume eines Landes (alle Seiten).
+ * Alle Einträge eines Landes (alle Seiten) von einem Endpunkt.
+ * @param {'airspaces'|'airports'} endpoint
  * @param {string} country ISO-3166-1-alpha-2, z. B. "DE"
  * @param {{ apiKey: string, fetchImpl?: typeof fetch, updatedAfter?: string,
  *           pageDelayMs?: number, onProgress?: (info: object) => void }} opts
  */
-export async function fetchCountryAirspaces(country, opts) {
+export async function fetchCountryItems(endpoint, country, opts) {
   if (!opts?.apiKey) throw new OpenAipError('Kein API-Schlüssel angegeben.');
   const items = [];
   let page = 1;
@@ -52,15 +53,25 @@ export async function fetchCountryAirspaces(country, opts) {
   for (;;) {
     const params = new URLSearchParams({ country, page: String(page), limit: String(PAGE_LIMIT) });
     if (opts.updatedAfter) params.set('updatedAfter', opts.updatedAfter);
-    const data = await getJson(`${API_BASE}/airspaces?${params}`, opts);
+    const data = await getJson(`${API_BASE}/${endpoint}?${params}`, opts);
     totalCount = data.totalCount ?? totalCount;
     items.push(...(data.items ?? []));
-    opts.onProgress?.({ country, page, totalPages: data.totalPages, loaded: items.length, totalCount });
+    opts.onProgress?.({ country, endpoint, page, totalPages: data.totalPages, loaded: items.length, totalCount });
     if (!data.nextPage || data.nextPage <= page) break;
     page = data.nextPage;
     if (opts.pageDelayMs) await sleep(opts.pageDelayMs);
   }
   return { country, totalCount, items };
+}
+
+/** Alle Lufträume eines Landes. */
+export function fetchCountryAirspaces(country, opts) {
+  return fetchCountryItems('airspaces', country, opts);
+}
+
+/** Alle Flugplätze eines Landes. */
+export function fetchCountryAirports(country, opts) {
+  return fetchCountryItems('airports', country, opts);
 }
 
 /**
@@ -70,11 +81,11 @@ export async function fetchCountryAirspaces(country, opts) {
  * (fängt auch gelöschte Lufträume ab).
  * @returns {Promise<{ country: string, changed: boolean, updated: number, totalCount: number }>}
  */
-export async function checkCountry(country, { since, knownCount, ...opts }) {
+export async function checkCountry(country, { since, knownCount, endpoint = 'airspaces', ...opts }) {
   if (!opts?.apiKey) throw new OpenAipError('Kein API-Schlüssel angegeben.');
   const base = { country, page: '1', limit: '1', fields: '_id' };
-  const total = await getJson(`${API_BASE}/airspaces?${new URLSearchParams(base)}`, opts);
-  const upd = await getJson(`${API_BASE}/airspaces?${new URLSearchParams({ ...base, updatedAfter: since })}`, opts);
+  const total = await getJson(`${API_BASE}/${endpoint}?${new URLSearchParams(base)}`, opts);
+  const upd = await getJson(`${API_BASE}/${endpoint}?${new URLSearchParams({ ...base, updatedAfter: since })}`, opts);
   const totalCount = total.totalCount ?? 0;
   const updated = upd.totalCount ?? 0;
   return { country, changed: updated > 0 || totalCount !== knownCount, updated, totalCount };

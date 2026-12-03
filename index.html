@@ -100,7 +100,8 @@
     <details open>
       <summary>Hervorheben <span id="hl-count" class="badge"></span></summary>
       <div class="block">
-        <p class="hint">Filter heben nur hervor. Beim Anklicken auf der Karte erscheinen dann nur die hervorgehobenen Lufträume.</p>
+        <p class="hint">Filter heben nur hervor. Beim Anklicken auf der Karte erscheinen dann nur die hervorgehobenen Einträge.
+          Welche Filter es gibt, hängt vom Bearbeitungsstand ab (Lufträume oder Flugplätze).</p>
         <p id="review-hint" class="hint review-hint" hidden>Prüfmodus: Es werden nur <b>entfernte</b> Lufträume gezeigt. Die Filter unten grenzen sie weiter ein, z. B. nur CTR oder nur ein Land.</p>
         <div class="dropdown">
           <button id="hl-country-btn" type="button" aria-haspopup="true" aria-expanded="false"
@@ -114,10 +115,10 @@
           </div>
         </div>
         <div id="filters" class="checks"></div>
-        <label class="field">Untergrenze höchstens (ft, FL × 100)
+        <label class="field"><span id="num-filter-label">Untergrenze höchstens (ft, FL × 100)</span>
           <input id="max-lower" type="number" min="0" step="500" placeholder="alle">
         </label>
-        <label class="field">Name enthält
+        <label class="field"><span id="text-filter-label">Name enthält</span>
           <input id="name-search" type="search" placeholder="z. B. LSR, Zürich">
         </label>
         <div class="row buttons">
