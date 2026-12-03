@@ -40,10 +40,21 @@ export async function loadSavedFolder() {
   }
 }
 
+/** Typische Unterordner eines XCSoar-Datenordners – als Hauptordner gewählt, wäre das ein Versehen. */
+export const XCSOAR_SUBFOLDERS = Object.freeze(['airspace', 'waypoints', 'profiles', 'maps', 'logs', 'tasks',
+  'checklists', 'flarm', 'weather', 'luftraum-tool', 'cache', 'polars']);
+
+export function isXcsoarSubfolder(name) {
+  return XCSOAR_SUBFOLDERS.includes(String(name ?? '').toLowerCase());
+}
+
+/** XCSoar-Hauptordner wählen (noch nicht speichern – erst nach Prüfung mit saveRootFolder). */
 export async function pickFolder() {
-  const handle = await window.showDirectoryPicker({ id: 'xcsoar-sync', mode: 'readwrite' });
+  return window.showDirectoryPicker({ id: 'xcsoar-sync', mode: 'readwrite' });
+}
+
+export async function saveRootFolder(handle) {
   await idb('readwrite', (s) => s.put(handle, 'root'));
-  return handle;
 }
 
 /** Externer Zielordner eines Bearbeitungsstands (nur in diesem Browser gemerkt). */

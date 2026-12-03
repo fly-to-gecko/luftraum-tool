@@ -5,6 +5,7 @@ import { APP_VERSION, APP_STAGE } from './version.js';
 import {
   PATHS, snapshotPath, hasFolderAccess, loadSavedFolder, pickFolder, folderPermission,
   FolderStore, BrowserStore, saveFileAs, loadExternalDir, saveExternalDir, pickAnyFolder,
+  saveRootFolder, isXcsoarSubfolder,
 } from './storage.js';
 import { fetchCountryAirspaces, fetchCountryAirports, checkCountry, OpenAipError } from '../core/openaip.js';
 import { mergeSnapshot, countryFetchedAt, countriesOf, hasAirports } from '../core/snapshot.js';
@@ -148,8 +149,12 @@ async function useStore(store) {
   $('btn-reconnect').hidden = true;
   const warnings = [];
 
-  if (store.kind === 'folder' && !(await store.looksLikeXcsoar())) {
-    warnings.push(`„${store.label}“ sieht nicht wie ein XCSoar-Ordner aus (kein airspace/, profiles/ …). Bitte prüfen.`);
+  if (store.kind === 'folder' && isXcsoarSubfolder(store.label)) {
+    warnings.push(`Als XCSoar-Ordner ist „${store.label}“ gewählt – das ist ein Unterordner. Die Dateien landen dadurch `
+      + `an der falschen Stelle. Bitte „XCSoar-Hauptordner wählen“ und den übergeordneten Ordner nehmen (bei dir xcsoar-sync).`);
+  } else if (store.kind === 'folder' && !(await store.looksLikeXcsoar())) {
+    warnings.push(`In „${store.label}“ fehlen die üblichen XCSoar-Unterordner (airspace/, waypoints/, profiles/). `
+      + `Ist das wirklich der XCSoar-Ordner? Wenn ja, kannst du diesen Hinweis ignorieren.`);
   }
 
   const decText = await store.readText(PATHS.decisions);
@@ -166,7 +171,16 @@ async function useStore(store) {
   state.extDirs = new Map();
   for (const s of state.decisions.selections) {
     const hd = await loadExternalDir(s.id);
-    if (hd) state.extDirs.set(s.id, hd);
+    if (!hd) continue;
+    // Liegt ein „externer“ Zielordner doch im XCSoar-Ordner (z. B. nach Neuwahl des Hauptordners),
+    // wird er zum normalen relativen Zielordner.
+    const rel = store.kind === 'folder' ? await store.root.resolve(hd).catch(() => null) : null;
+    if (rel) {
+      await saveExternalDir(s.id, null);
+      setDecisions(updateSelectionMeta(state.decisions, s.id, { exportDir: rel.join('/') }));
+    } else {
+      state.extDirs.set(s.id, hd);
+    }
   }
 
   const conflicts = [
@@ -1219,7 +1233,12 @@ function buildControls() {
   $('btn-export-all').addEventListener('click', () => exportOpenAir(true));
   $('btn-folder').addEventListener('click', async () => {
     try {
-      await connectFolder(await pickFolder(), true);
+      const handle = await pickFolder();
+      if (isXcsoarSubfolder(handle.name) && !confirm(`„${handle.name}“ ist ein Unterordner des XCSoar-Ordners.\n\n`
+        + 'Bitte den übergeordneten Ordner wählen (bei dir xcsoar-sync), sonst landen Arbeitsdaten und Dateien an der falschen Stelle.\n\n'
+        + `Trotzdem „${handle.name}“ verwenden?`)) return;
+      await saveRootFolder(handle);
+      await connectFolder(handle, true);
     } catch (err) {
       if (err.name !== 'AbortError') banner(`Ordner konnte nicht geöffnet werden: ${err.message}`);
     }
@@ -1283,4 +1302,4 @@ async function start() {
 start().catch((err) => banner(`Fehler beim Start: ${err.message}`));
 
 // Für Tests in der Browser-Konsole
-window.__luftraum = { state, map, setSnapshot, loadStand, checkForNewMaps };
+window.__luftraum = { state, map, setSnapshot, loadStand, checkForNewMaps, useStore };
