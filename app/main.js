@@ -4,7 +4,7 @@ import { AirspaceMap } from './map.js';
 import { APP_VERSION, APP_STAGE } from './version.js';
 import {
   PATHS, snapshotPath, hasFolderAccess, loadSavedFolder, pickFolder, folderPermission,
-  FolderStore, BrowserStore, saveFileAs,
+  FolderStore, BrowserStore, saveFileAs, loadExternalDir, saveExternalDir, pickAnyFolder,
 } from './storage.js';
 import { fetchCountryAirspaces, fetchCountryAirports, checkCountry, OpenAipError } from '../core/openaip.js';
 import { mergeSnapshot, countryFetchedAt, countriesOf, hasAirports } from '../core/snapshot.js';
@@ -21,7 +21,7 @@ import { EUROPE, STANDARD_COUNTRIES, countryName } from '../core/countries.js';
 import {
   DEFAULT_EXPORT, emptyDecisions, parseDecisions, getSelection, addSelection, updateSelectionMeta,
   deleteSelection, removeAirspaces, restoreAirspaces, applySelection, removedIds,
-  relinkEntry, selectionToFile, selectionFromFile, exportNameFor, kindOf,
+  relinkEntry, selectionToFile, selectionFromFile, exportNameFor, kindOf, exportDirOf,
 } from '../core/decisions.js';
 import {
   CATEGORY_STYLE, ALL_HIGHLIGHT_FILTERS, colorCategory, describeLimit, describeType, describeClass,
@@ -49,6 +49,7 @@ const state = {
   hlCountries: new Set(), // Länderfilter beim Hervorheben (leer = alle)
   filterUi: {},         // gemerkte Filtereinstellungen je Art (airspace/airport)
   uiKind: 'airspace',   // Art, für die die Filter-Oberfläche gerade aufgebaut ist
+  extDirs: new Map(),   // Stand-ID → Ordner außerhalb des XCSoar-Ordners (nur dieser Browser)
 };
 
 const $ = (id) => document.getElementById(id);
@@ -162,6 +163,11 @@ async function useStore(store) {
   }
   state.activeId = getSelection(state.decisions, settings.get('activeSelection', null)).id;
   if (kind() !== state.uiKind) switchFilterUi(kind());
+  state.extDirs = new Map();
+  for (const s of state.decisions.selections) {
+    const hd = await loadExternalDir(s.id);
+    if (hd) state.extDirs.set(s.id, hd);
+  }
 
   const conflicts = [
     ...(await store.list(PATHS.toolDir)).map((n) => `${PATHS.toolDir}/${n}`),
@@ -399,7 +405,7 @@ function renderSnapshotInfo() {
 function renderSelectionBar() {
   const sel = activeSel();
   const group = (k, label) => h('optgroup', { label }, state.decisions.selections.filter((s) => kindOf(s) === k).map((s) =>
-    h('option', { value: s.id, selected: s.id === sel.id }, `${s.name}  →  ${KIND[k].dir}/${s.exportName}`)));
+    h('option', { value: s.id, selected: s.id === sel.id }, `${s.name}  →  ${targetPath(s)}`)));
   $('sel-select').replaceChildren(group('airspace', 'Lufträume (OpenAir)'), group('airport', 'Flugplätze (Wegpunkte .cup)'));
   $('sel-delete').disabled = state.decisions.selections.filter((s) => kindOf(s) === kind()).length <= 1;
   const list = items();
@@ -408,6 +414,13 @@ function renderSelectionBar() {
     ? `${list.length - removedHere} von ${list.length} ${K().many}n enthalten, ${removedHere} entfernt.`
     : '';
   if (document.activeElement !== $('export-name')) $('export-name').value = sel.exportName;
+  const ext = state.extDirs.get(sel.id);
+  $('export-dir').textContent = ext
+    ? `${ext.name} (außerhalb des XCSoar-Ordners, nur in diesem Browser gemerkt)`
+    : `${state.store?.label ?? 'XCSoar-Ordner'}/${exportDirOf(sel)}${exportDirOf(sel) ? '/' : ''}`;
+  const folderMode = state.store?.kind === 'folder';
+  $('btn-dir').disabled = !folderMode;
+  $('btn-dir-reset').disabled = !folderMode || (!ext && typeof sel.exportDir !== 'string');
 }
 
 async function switchSelection(id) {
@@ -454,11 +467,54 @@ function renameSelection() {
 async function removeSelection() {
   const sel = activeSel();
   if (!confirm(`Bearbeitungsstand „${sel.name}“ mit seiner Löschliste (${sel.removed.length} Einträge) löschen?\n\n`
-    + `Die Datei ${K().dir}/${sel.exportName} bleibt bestehen und muss ggf. von Hand gelöscht werden.`)) return;
+    + `Die Datei ${targetPath(sel)} bleibt bestehen und muss ggf. von Hand gelöscht werden.`)) return;
   const k = kind();
   if (tryDecisions(() => deleteSelection(state.decisions, sel.id))) {
     await switchSelection(state.decisions.selections.find((x) => kindOf(x) === k).id);
   }
+}
+
+/** Anzeige des Ziels: „waypoints/x.cup“ bzw. „[Ordner] x.cup“ außerhalb. */
+function targetPath(sel) {
+  const ext = state.extDirs.get(sel.id);
+  if (ext) return `[${ext.name}] ${sel.exportName}`;
+  const dir = exportDirOf(sel);
+  return dir ? `${dir}/${sel.exportName}` : sel.exportName;
+}
+
+/** Zielordner wählen: innerhalb des XCSoar-Ordners → relativer Pfad (gilt überall), sonst nur hier gemerkt. */
+async function changeExportDir() {
+  const sel = activeSel();
+  if (state.store?.kind !== 'folder') return;
+  let handle;
+  try {
+    handle = await pickAnyFolder(state.store.root);
+  } catch (err) {
+    if (err.name !== 'AbortError') alert(`Ordner konnte nicht gewählt werden: ${err.message}`);
+    return;
+  }
+  const rel = await state.store.root.resolve(handle); // Pfadteile oder null (außerhalb)
+  if (rel) {
+    await saveExternalDir(sel.id, null);
+    state.extDirs.delete(sel.id);
+    tryDecisions(() => updateSelectionMeta(state.decisions, sel.id, { exportDir: rel.join('/') }));
+  } else {
+    await saveExternalDir(sel.id, handle);
+    state.extDirs.set(sel.id, handle);
+  }
+  renderSelectionBar();
+  setStatus($('export-status'), rel
+    ? `Zielordner: ${targetPath(activeSel())}`
+    : `Zielordner außerhalb des XCSoar-Ordners: ${handle.name}. XCSoar sieht die Datei nur, wenn sie im XCSoar-Verzeichnis liegt.`);
+}
+
+async function resetExportDir() {
+  const sel = activeSel();
+  await saveExternalDir(sel.id, null);
+  state.extDirs.delete(sel.id);
+  tryDecisions(() => updateSelectionMeta(state.decisions, sel.id, { exportDir: null }));
+  renderSelectionBar();
+  setStatus($('export-status'), `Zielordner: ${targetPath(activeSel())} (Standard)`);
 }
 
 function changeExportName() {
@@ -1015,13 +1071,18 @@ function renderHighlightList() {
 /** Einen Stand schreiben. @returns {Promise<string|null>} Statuszeile oder null bei Abbruch */
 async function exportSelection(sel) {
   const k = kindOf(sel);
-  const path = `${KIND[k].dir}/${sel.exportName}`;
+  const ext = state.extDirs.get(sel.id);
+  if (ext && !(await folderPermission(ext, true))) throw new Error(`Kein Schreibzugriff auf ${ext.name}`);
+  const store = ext ? new FolderStore(ext) : state.store;
+  const dir = ext ? '' : exportDirOf(sel);
+  const path = dir ? `${dir}/${sel.exportName}` : sel.exportName;
+  const key = ext ? `[${ext.name}]/${sel.exportName}` : path; // für „stammt von diesem Tool“
   const written_ = new Set(settings.get('writtenFiles', []));
-  const existing = await state.store.readText(path);
+  const existing = await store.readText(path);
   // OpenAir trägt eine Herkunftszeile; CUP kennt keine Kommentare → gemerkte eigene Dateien
-  const ours = existing !== null && (existing.includes('erzeugt von luftraum-tool') || written_.has(path));
+  const ours = existing !== null && (existing.includes('erzeugt von luftraum-tool') || written_.has(key));
   if (existing !== null && !ours
-      && !confirm(`${path} existiert schon und stammt nicht von diesem Tool.\n\nÜberschreiben?`)) return null;
+      && !confirm(`${targetPath(sel)} existiert schon und stammt nicht von diesem Tool.\n\nÜberschreiben?`)) return null;
 
   const { kept, removed } = applySelection(itemsOf(k), sel);
   const { text, written, skipped } = k === 'airport' ? writeCup(kept) : writeOpenAir(kept, {
@@ -1031,8 +1092,8 @@ async function exportSelection(sel) {
     note: `Bearbeitungsstand: ${sel.name} - ${removed.length} Luftraeume entfernt`,
     version: `${APP_VERSION} (${APP_STAGE})`,
   });
-  const where = await state.store.writeText(path, text);
-  written_.add(path);
+  const where = await store.writeText(path, text);
+  written_.add(key);
   settings.set('writtenFiles', [...written_]);
   return `„${sel.name}“: ${written} ${KIND[k].many} → ${where}`
     + (skipped.length ? `\n   ${skipped.length} übersprungen (fehlerhafte Geometrie): ${skipped.map((s) => s.name).join(', ')}` : '');
@@ -1146,6 +1207,8 @@ function buildControls() {
   $('sel-rename').addEventListener('click', renameSelection);
   $('sel-delete').addEventListener('click', removeSelection);
   $('export-name').addEventListener('change', changeExportName);
+  $('btn-dir').addEventListener('click', changeExportDir);
+  $('btn-dir-reset').addEventListener('click', resetExportDir);
 
   $('btn-fetch').addEventListener('click', () => loadMaps(false));
   $('btn-check').addEventListener('click', () => checkForNewMaps());

@@ -14,6 +14,7 @@ Lufträume mehrerer Länder von [openAIP](https://www.openaip.net) laden, auf ei
 - Bearbeitungsstand als Datei sichern und wieder laden; früher entfernte Lufträume werden in neuen Daten über einen Fingerabdruck wiedergefunden und als **Vorschlag** angezeigt (nicht automatisch entfernt)
 - „Entfernte prüfen“: alle entfernten Lufträume des Stands zur letzten Kontrolle hervorheben
 - **Flugplätze** (ab 0.6): openAIP-Flugplätze der gleichen Länder, als Punkte auf der Karte, mit eigenen Bearbeitungsständen (Art „Flugplätze“), Filtern (Platzart, Eigenschaften wie Windenstart/F-Schlepp/Belag/PPR, Pistenlänge, Name/ICAO, Länder), Entfernen, Vorschlägen nach Updates; Export als SeeYou-Wegpunktdatei (`.cup`) nach `waypoints/`
+- Zielordner je Bearbeitungsstand wählbar: Unterordner im XCSoar-Ordner (gilt auf allen Geräten) oder ein Ordner außerhalb (nur in diesem Browser gemerkt)
 - Hinweis auf neue Karten: beim Start (höchstens 1× pro Tag) oder per Knopf kurze Nachfrage bei openAIP je Land, ob es seit dem eigenen Datenstand Änderungen gibt; dazu Hinweis auf neue AIRAC-Zyklen
 - Export als OpenAir in `airspace/` des XCSoar-Ordners
 

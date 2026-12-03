@@ -17,6 +17,24 @@ export function kindOf(selection) {
   return selection?.kind === 'airport' ? 'airport' : 'airspace';
 }
 
+/** Standard-Unterordner im XCSoar-Ordner je Art. */
+export const DEFAULT_DIR = Object.freeze({ airspace: 'airspace', airport: 'waypoints' });
+
+/**
+ * Zielordner eines Stands relativ zum XCSoar-Ordner ('' = der XCSoar-Ordner selbst).
+ * Ohne Angabe: Standard je Art.
+ */
+export function exportDirOf(selection) {
+  return typeof selection?.exportDir === 'string' ? selection.exportDir : DEFAULT_DIR[kindOf(selection)];
+}
+
+/** Relativen Ordnerpfad prüfen und vereinheitlichen ("a/b", ohne .., ohne führenden /). */
+export function normalizeDir(dir) {
+  const parts = String(dir ?? '').split(/[\\/]+/).filter(Boolean);
+  if (parts.some((p) => p === '.' || p === '..')) throw new Error(`Ungültiger Ordner: ${dir}`);
+  return parts.join('/');
+}
+
 export function isValidExportName(name, kind = 'airspace') {
   const ext = KIND_EXT[kind] ?? 'txt';
   return /^[\w.\- ]+$/.test(String(name ?? '').trim()) && String(name).trim().toLowerCase().endsWith(`.${ext}`);
@@ -130,7 +148,7 @@ export function addSelection(decisions, { name, exportName, copyFrom = null, kin
   return { decisions: { ...decisions, updatedAt: now.toISOString(), selections: [...decisions.selections, sel] }, id: sel.id };
 }
 
-export function updateSelectionMeta(decisions, id, { name, exportName }, { now = new Date() } = {}) {
+export function updateSelectionMeta(decisions, id, { name, exportName, exportDir }, { now = new Date() } = {}) {
   const sel = getSelection(decisions, id);
   const next = { ...sel };
   if (name !== undefined) {
@@ -141,6 +159,8 @@ export function updateSelectionMeta(decisions, id, { name, exportName }, { now =
     checkExportName(decisions, exportName, id, kindOf(sel));
     next.exportName = exportName.trim();
   }
+  if (exportDir === null) delete next.exportDir; // zurück zum Standard
+  else if (exportDir !== undefined) next.exportDir = normalizeDir(exportDir);
   return replaceSelection(decisions, next, now);
 }
 
@@ -211,7 +231,11 @@ export function selectionToFile(selection, { snapshot = null, now = new Date() }
     version: 1,
     savedAt: now.toISOString(),
     data: snapshot ? { fetchedAt: snapshot.fetchedAt, dataDate: snapshot.dataDate, countries: Object.keys(snapshot.countries ?? {}) } : null,
-    selection: { kind: kindOf(selection), name: selection.name, exportName: selection.exportName, removed: selection.removed },
+    selection: {
+      kind: kindOf(selection), name: selection.name, exportName: selection.exportName,
+      ...(typeof selection.exportDir === 'string' ? { exportDir: selection.exportDir } : {}),
+      removed: selection.removed,
+    },
   };
 }
 
@@ -238,5 +262,6 @@ export function selectionFromFile(decisions, json, { now = new Date() } = {}) {
   const kind = kindOf(f.selection);
   const wanted = isValidExportName(f.selection.exportName, kind) ? f.selection.exportName.trim() : exportNameFor(name, kind);
   const sel = makeSelection({ name, kind, exportName: freeExportName(decisions, wanted), removed: f.selection.removed, now });
+  if (typeof f.selection.exportDir === 'string') sel.exportDir = normalizeDir(f.selection.exportDir);
   return { decisions: { ...decisions, updatedAt: now.toISOString(), selections: [...decisions.selections, sel] }, id: sel.id };
 }

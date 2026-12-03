@@ -46,6 +46,25 @@ export async function pickFolder() {
   return handle;
 }
 
+/** Externer Zielordner eines Bearbeitungsstands (nur in diesem Browser gemerkt). */
+export async function loadExternalDir(selId) {
+  if (!hasFolderAccess()) return null;
+  try {
+    return (await idb('readonly', (s) => s.get(`dir:${selId}`))) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export async function saveExternalDir(selId, handle) {
+  await idb('readwrite', (s) => (handle ? s.put(handle, `dir:${selId}`) : s.delete(`dir:${selId}`)));
+}
+
+/** Ordner wählen (beliebig); startIn: Ordner, in dem der Dialog beginnt. */
+export async function pickAnyFolder(startIn) {
+  return window.showDirectoryPicker({ id: 'luftraum-export', mode: 'readwrite', ...(startIn ? { startIn } : {}) });
+}
+
 /** Berechtigung prüfen; mit request=true fragt der Browser (nur nach Klick erlaubt). */
 export async function folderPermission(handle, request = false) {
   const opts = { mode: 'readwrite' };

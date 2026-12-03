@@ -161,7 +161,12 @@
     <details open>
       <summary>Export</summary>
       <div class="block">
-        <label class="field">Dateiname dieses Stands im Ordner <code>airspace/</code>
+        <div class="row"><span class="k">Zielordner</span><span id="export-dir">–</span></div>
+        <div class="row buttons">
+          <button id="btn-dir" type="button" class="small-btn" title="Ordner im XCSoar-Verzeichnis oder irgendwo auf dem PC wählen">Zielordner ändern …</button>
+          <button id="btn-dir-reset" type="button" class="small-btn">Standard</button>
+        </div>
+        <label class="field">Dateiname dieses Stands
           <input id="export-name" type="text" spellcheck="false">
         </label>
         <div class="row buttons">

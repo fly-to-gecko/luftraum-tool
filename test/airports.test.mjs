@@ -5,7 +5,7 @@ import { writeCup, airportLine, cupLat, cupLon, CUP_HEADER } from '../core/cup.j
 import { fingerprint } from '../core/fingerprint.js';
 import { findMatches } from '../core/match.js';
 import { buildSnapshot, mergeSnapshot, hasAirports } from '../core/snapshot.js';
-import { emptyDecisions, addSelection, getSelection, isValidExportName } from '../core/decisions.js';
+import { emptyDecisions, addSelection, getSelection, isValidExportName, exportDirOf, normalizeDir, updateSelectionMeta, selectionToFile, selectionFromFile } from '../core/decisions.js';
 
 const rw = (designator, heading, len, wid, surface, extra = {}) => ({
   designator, trueHeading: heading, operations: 0, mainRunway: true,
@@ -94,4 +94,22 @@ test('Flugplatz-Stände', () => {
   assert.ok(isValidExportName('a b.cup', 'airport') && !isValidExportName('../a.cup', 'airport'));
   const copy = addSelection(r.decisions, { name: 'Kopie', copyFrom: r.id });
   assert.equal(getSelection(copy.decisions, copy.id).kind, 'airport');
+});
+
+test('Zielordner je Stand', () => {
+  let d = emptyDecisions();
+  const [asp, apt] = d.selections;
+  assert.equal(exportDirOf(asp), 'airspace');
+  assert.equal(exportDirOf(apt), 'waypoints');
+  d = updateSelectionMeta(d, apt.id, { exportDir: '/waypoints\\openaip/' });
+  assert.equal(exportDirOf(getSelection(d, apt.id)), 'waypoints/openaip');
+  d = updateSelectionMeta(d, apt.id, { exportDir: '' });
+  assert.equal(exportDirOf(getSelection(d, apt.id)), '', 'XCSoar-Ordner selbst');
+  assert.throws(() => updateSelectionMeta(d, apt.id, { exportDir: 'a/../b' }));
+  const back = updateSelectionMeta(d, apt.id, { exportDir: null });
+  assert.equal(exportDirOf(getSelection(back, apt.id)), 'waypoints');
+  assert.equal(normalizeDir('a//b'), 'a/b');
+  const file = JSON.parse(JSON.stringify(selectionToFile(getSelection(d, apt.id))));
+  const r = selectionFromFile(d, file);
+  assert.equal(exportDirOf(getSelection(r.decisions, r.id)), '');
 });
