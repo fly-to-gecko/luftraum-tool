@@ -20,6 +20,8 @@ Lufträume mehrerer Länder von [openAIP](https://www.openaip.net) laden, auf ei
 
 ## Benutzung
 
+Eine ausführliche Anleitung (Installation, Einrichten, Export nach XCSoar) gibt es im Tool über den Knopf **„Anleitung“** oben links.
+
 1. In **Chrome** oder **Edge** öffnen. Firefox und Safari können nicht direkt in Ordner schreiben (bei Brave standardmäßig abgeschaltet).
 2. „XCSoar-Hauptordner wählen“ → `~/xcsoar-sync`.
 3. API-Schlüssel eintragen (Hilfe über „?“), Länder wählen, „Karten von openAIP laden“.

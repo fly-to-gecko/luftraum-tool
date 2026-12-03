@@ -1173,6 +1173,13 @@ function buildControls() {
 
   $('api-key').value = settings.get('apiKey', '');
   $('api-key').addEventListener('change', () => settings.set('apiKey', $('api-key').value.trim()));
+  const guide = $('guide');
+  $('btn-guide').addEventListener('click', () => guide.showModal());
+  guide.addEventListener('click', (e) => {
+    // Klick auf ✕ oder auf den abgedunkelten Rand schließt
+    if (e.target.closest('[data-close]') || e.target === guide) guide.close();
+  });
+
   $('key-help-btn').addEventListener('click', () => {
     const help = $('key-help');
     help.hidden = !help.hidden;

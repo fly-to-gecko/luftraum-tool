@@ -17,7 +17,9 @@
   <aside id="side">
     <header>
       <h1>Luftraum-Tool <span id="app-version" class="version" title="Noch nicht freigegeben – Beta-Version"></span></h1>
-      <p class="sub">openAIP → XCSoar</p>
+      <p class="sub row between">openAIP → XCSoar
+        <button id="btn-guide" type="button" class="small-btn guide-btn" title="Installation und erste Schritte">Anleitung</button>
+      </p>
     </header>
 
     <div id="update-hint" class="update-hint" hidden></div>
@@ -190,5 +192,74 @@
     </footer>
   </aside>
   <main id="map"></main>
+  <dialog id="guide" aria-labelledby="guide-title">
+    <div class="guide-head">
+      <h2 id="guide-title">Anleitung: Installation und erste Schritte</h2>
+      <button type="button" class="guide-close" data-close aria-label="Schließen">✕</button>
+    </div>
+    <div class="guide-body">
+      <h3>1. Was du brauchst</h3>
+      <ul>
+        <li>Einen PC mit <b>Google Chrome</b> oder <b>Microsoft Edge</b> (auch Chromium, Opera, Vivaldi).
+          Firefox und Safari können nicht direkt in Ordner schreiben.</li>
+        <li>Ein kostenloses Konto bei <a href="https://www.openaip.net" target="_blank" rel="noopener">openaip.net</a>
+          für den API-Schlüssel.</li>
+        <li>Den <b>XCSoar-Datenordner</b> auf dem PC – am bequemsten per Syncthing mit dem Handy abgeglichen.
+          Ohne Sync kopierst du die erzeugten Dateien einfach selbst aufs Gerät.</li>
+      </ul>
+
+      <h3>2. Öffnen oder installieren</h3>
+      <ul>
+        <li><b>Online (empfohlen):</b> <a href="https://fly-to-gecko.github.io/luftraum-tool/" target="_blank" rel="noopener">fly-to-gecko.github.io/luftraum-tool</a>
+          öffnen. Updates kommen dann automatisch.</li>
+        <li><b>Als App:</b> In Chrome das Installieren-Symbol rechts in der Adressleiste
+          (oder Menü ⋮ → „Streamen, speichern und teilen“ → „Seite als App installieren“),
+          in Edge Menü ⋯ → „Apps“ → „Diese Website als App installieren“.
+          Die App ist dieselbe Seite in eigenem Fenster mit Symbol im Startmenü.</li>
+        <li><b>Von GitHub heruntergeladen:</b> Das Programm braucht einen kleinen Webserver – per Doppelklick
+          auf <code>index.html</code> funktioniert es nicht. Im entpackten Ordner ausführen:
+          <pre>python3 -m http.server 8173 --bind 127.0.0.1</pre>
+          und dann <code>http://localhost:8173</code> in Chrome oder Edge öffnen.</li>
+      </ul>
+
+      <h3>3. Einrichten (einmalig)</h3>
+      <ol>
+        <li><b>„XCSoar-Hauptordner wählen“</b> – den Ordner, in dem <code>airspace/</code> und
+          <code>waypoints/</code> liegen, nicht einen dieser Unterordner.</li>
+        <li><b>API-Schlüssel</b> eintragen – wie du ihn bekommst, zeigt das „?“ neben dem Feld.</li>
+        <li><b>Länder</b> anhaken und <b>„Karten von openAIP laden“</b>. Später werden nur geänderte Länder nachgeladen.</li>
+      </ol>
+
+      <h3>4. Bearbeiten</h3>
+      <ul>
+        <li>Oben links wählst du den <b>Bearbeitungsstand</b>: Lufträume oder Flugplätze, beliebig viele Stände.</li>
+        <li>Unter <b>Hervorheben</b> nach Art, Land, Höhe oder Name filtern und die Treffer gesammelt entfernen –
+          oder einzeln auf der Karte anklicken.</li>
+        <li>Entfernte lassen sich jederzeit wiederherstellen; <b>„Entfernte prüfen“</b> zeigt alle zur Kontrolle.</li>
+        <li>Nach einem Karten-Update findet das Tool gemerkte Löschungen wieder und zeigt unsichere Fälle unter <b>Vorschläge</b>.</li>
+      </ul>
+
+      <h3>5. Für XCSoar schreiben</h3>
+      <ul>
+        <li><b>„Diesen Stand schreiben“</b> legt die Datei an: Lufträume als OpenAir in <code>airspace/</code>,
+          Flugplätze als SeeYou-CUP in <code>waypoints/</code> (Zielordner unter Export änderbar).</li>
+        <li>In XCSoar einmalig unter Konfiguration → System → Standortdateien als Luftraum- bzw.
+          Wegpunktdatei auswählen. Bei späteren Updates wird dieselbe Datei überschrieben.</li>
+      </ul>
+
+      <h3>6. Wo was gespeichert wird</h3>
+      <ul>
+        <li>Von GitHub kommt nur das Programm. Kartendaten holt der Browser direkt bei openAIP.</li>
+        <li>Snapshot, Bearbeitungsstände und Löschlisten liegen im XCSoar-Ordner unter <code>luftraum-tool/</code>.</li>
+        <li>API-Schlüssel, Einstellungen und Ordnerfreigabe bleiben im Browser – in jedem Browser getrennt.</li>
+        <li>Nach einem Neustart fragt der Browser meist erneut nach der Ordnerfreigabe; dann oben auf
+          „… freigeben und Daten laden“ klicken (Tipp: „Bei jedem Besuch zulassen“).</li>
+      </ul>
+
+      <p class="guide-note">Keine Gewähr: Maßgeblich sind die amtlichen Veröffentlichungen (AIP, ICAO-Karte, NOTAM).
+        Daten © openAIP, Lizenz CC BY-NC 4.0. Mehr im
+        <a href="https://github.com/fly-to-gecko/luftraum-tool#readme" target="_blank" rel="noopener">README auf GitHub</a>.</p>
+    </div>
+  </dialog>
 </body>
 </html>
