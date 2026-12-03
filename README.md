@@ -113,7 +113,7 @@ GitHub Pages (Auslieferung des Programms), openAIP (Datenabruf), OpenTopoMap, Op
 
 ## Entwicklung
 
-Entwickelt von **Nadja Cu** (GitHub: fly-to-gecko) – Fragen, Ideen und Fehlermeldungen gerne als
+Entwickelt von **Nadja** (GitHub: fly-to-gecko) – Fragen, Ideen und Fehlermeldungen gerne als
 [Issue auf GitHub](https://github.com/fly-to-gecko/luftraum-tool/issues).
 
 ## Daten und Lizenz
