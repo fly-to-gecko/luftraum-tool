@@ -2,6 +2,6 @@
 // 0.x = Beta. 0.1 Grundlage, 0.2 PC-Oberfläche, 0.3 Bearbeitungsstände/Funkdaten,
 // 0.4 Stand sichern/laden, Vorschläge, Länder nachladen; 0.4.2 Länderfilter beim Hervorheben; 0.4.3 Menü klappt selbst zu; 0.4.4 Service Worker gegen veraltete Programmteile; 0.4.5 Länder-Menü schließt nach Auswahl; 0.4.6 Menü klappt in der Leiste auf statt zu überdecken; 0.4.7 Filter im Prüfmodus.
 // 0.5 Hinweis auf neue Karten bei openAIP beim Start; 0.5.1 nur 1× pro Tag, Ergebnis sichtbar.
-// 0.6 Flugplätze (openAIP → SeeYou .cup) mit Filtern, Ständen und Vorschlägen wie bei Lufträumen; 0.6.1 Zielordner je Stand; 0.6.2 Warnung bei Unterordner als Hauptordner; 0.6.3 Satellitenkarte; 0.6.4 installierbar als App (Manifest, Symbol); 0.6.5 deutlicher Hinweis, wenn die Ordnerfreigabe nach Neustart fehlt; 0.6.6 Browser-Hinweis nennt Edge/Firefox/Safari, Knopf „Anleitung“; 0.6.7 Haftungshinweis beim ersten Start, Datenschutz, Hinweis in der OpenAir-Datei.
-export const APP_VERSION = '0.6.7';
+// 0.6 Flugplätze (openAIP → SeeYou .cup) mit Filtern, Ständen und Vorschlägen wie bei Lufträumen; 0.6.1 Zielordner je Stand; 0.6.2 Warnung bei Unterordner als Hauptordner; 0.6.3 Satellitenkarte; 0.6.4 installierbar als App (Manifest, Symbol); 0.6.5 deutlicher Hinweis, wenn die Ordnerfreigabe nach Neustart fehlt; 0.6.6 Browser-Hinweis nennt Edge/Firefox/Safari, Knopf „Anleitung“; 0.6.7 Haftungshinweis beim ersten Start, Datenschutz, Hinweis in der OpenAir-Datei; 0.6.8 XCSoar-Menüpfad in der Export-Meldung wie in der Anleitung.
+export const APP_VERSION = '0.6.8';
 export const APP_STAGE = 'Beta';

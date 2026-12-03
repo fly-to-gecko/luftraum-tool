@@ -108,7 +108,7 @@ const KIND = {
     highlight: (list, f) => highlightMatches(list, { ...f, maxLowerFt: f.num }),
     numLabel: 'Untergrenze höchstens (ft, FL × 100)', numStep: 500,
     textLabel: 'Name enthält', textPlaceholder: 'z. B. LSR, Zürich',
-    xcsoar: 'Konfiguration → Lufträume',
+    xcsoar: 'Konfiguration → System → Standortdateien als Luftraumdatei',
   },
   airport: {
     one: 'Flugplatz', many: 'Flugplätze', dir: PATHS.waypointDir,
@@ -119,7 +119,7 @@ const KIND = {
     highlight: (list, f) => highlightAirports(list, { ...f, minRunwayM: f.num }),
     numLabel: 'Piste mindestens (m)', numStep: 100,
     textLabel: 'Name oder ICAO enthält', textPlaceholder: 'z. B. Amlikon, LSPA',
-    xcsoar: 'Konfiguration → Wegpunkte (Wegpunktdateien)',
+    xcsoar: 'Konfiguration → System → Standortdateien als Wegpunktdatei',
   },
 };
 const K = () => KIND[kind()];
