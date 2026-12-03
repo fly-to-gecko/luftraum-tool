@@ -1297,8 +1297,11 @@ async function start() {
   if (!hasFolderAccess()) {
     $('btn-folder').hidden = true;
     await useStore(new BrowserStore());
-    banner('Dieser Browser kann nicht direkt in Ordner schreiben (z. B. Firefox). Bitte Chrome/Chromium verwenden – '
-      + 'sonst wird die Datei nur heruntergeladen und der Snapshot nicht gespeichert.');
+    banner('Dieser Browser kann nicht direkt in Ordner schreiben – das betrifft Firefox und Safari '
+      + '(bei Brave ist es standardmäßig abgeschaltet).\n'
+      + 'Bitte Google Chrome oder Microsoft Edge verwenden (auch Chromium, Opera oder Vivaldi gehen). '
+      + 'Hier werden die Dateien nur heruntergeladen, der Snapshot wird nicht gespeichert und Bearbeitungsstände '
+      + 'bleiben nur in diesem Browser.');
     return;
   }
 

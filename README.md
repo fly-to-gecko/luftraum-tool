@@ -2,7 +2,7 @@
 
 Lufträume mehrerer Länder von [openAIP](https://www.openaip.net) laden, auf einer Karte auswählen und bereinigen und als OpenAir-Datei für XCSoar exportieren.
 
-**Stand: Beta 0.6** – PC-Anwendung im Browser (Chrome/Chromium). Die Android-App (Phase 3) ist vorerst zurückgestellt.
+**Stand: Beta 0.6** – PC-Anwendung im Browser (Chrome, Edge oder anderer Chromium-Browser). Die Android-App (Phase 3) ist vorerst zurückgestellt.
 
 - Länder laden, Karte (OpenTopoMap, OSM oder Satellit), Klick-Info mit Auswahlliste bei Überlappung
 - Entfernen/Wiederherstellen (CTR nur mit Rückfrage), Liste der entfernten Lufträume
@@ -20,7 +20,7 @@ Lufträume mehrerer Länder von [openAIP](https://www.openaip.net) laden, auf ei
 
 ## Benutzung
 
-1. In **Chrome** öffnen (Firefox kann nicht direkt in Ordner schreiben).
+1. In **Chrome** oder **Edge** öffnen. Firefox und Safari können nicht direkt in Ordner schreiben (bei Brave standardmäßig abgeschaltet).
 2. „XCSoar-Hauptordner wählen“ → `~/xcsoar-sync`.
 3. API-Schlüssel eintragen (Hilfe über „?“), Länder wählen, „Karten von openAIP laden“.
 4. Lufträume anklicken und entfernen, dann „OpenAir-Datei schreiben“.
@@ -35,7 +35,9 @@ Im Sync-Ordner entstehen:
 | `waypoints/<name>.cup` | je Flugplatz-Stand eine Wegpunktdatei (SeeYou CUP) |
 
 **Als App installieren:** In Chrome über das Installieren-Symbol in der Adressleiste
-(oder Menü → „Streamen, speichern und teilen“ → „Seite als App installieren“).
+(oder Menü → „Streamen, speichern und teilen“ → „Seite als App installieren“),
+in Edge über Menü → „Apps“ → „Diese Website als App installieren“.
+Jeder Browser hat seinen eigenen Speicher: Schlüssel und Ordner dort neu eintragen.
 Die App ist dieselbe Seite in eigenem Fenster: Sie lädt Updates weiter von GitHub,
 Schlüssel, Einstellungen und Ordnerfreigabe bleiben im Browser, alle Daten im
 gewählten Ordner auf dem eigenen Rechner. Ohne Netz startet die zuletzt geladene Version.
