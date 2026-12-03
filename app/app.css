@@ -104,3 +104,6 @@ button[aria-pressed="true"] { background: #fde2e1; border-color: var(--danger); 
 .q.sicher { background: #e3f2e5; color: #1b5e20; }
 .q.wahrscheinlich { background: #fff4d6; color: #7a5b00; }
 .list li .arrow { color: var(--muted); }
+
+h1 .version { font-size: 11px; font-weight: 600; vertical-align: middle; margin-left: 6px; padding: 2px 7px;
+  border-radius: 10px; background: #fff4d6; color: #7a5b00; border: 1px solid #e0b84a; }

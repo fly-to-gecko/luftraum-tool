@@ -110,7 +110,7 @@ export function airspaceBlock(as) {
  * Komplette Datei. Fehlerhafte Lufträume werden übersprungen und gemeldet,
  * damit eine einzelne kaputte Geometrie nicht die ganze Datei verhindert.
  * @param {object[]} airspaces
- * @param {{ createdAt?: Date, dataDate?: string, fetchedAt?: string, countries?: string[], note?: string }} meta
+ * @param {{ createdAt?: Date, dataDate?: string, fetchedAt?: string, countries?: string[], note?: string, version?: string }} meta
  * @returns {{ text: string, written: number, skipped: { id: string, name: string, error: string }[] }}
  */
 export function writeOpenAir(airspaces, meta = {}) {
@@ -126,7 +126,7 @@ export function writeOpenAir(airspaces, meta = {}) {
   }
   const header = [
     '*',
-    '* OpenAir v2 fuer XCSoar - erzeugt von luftraum-tool',
+    `* OpenAir v2 fuer XCSoar - erzeugt von luftraum-tool${meta.version ? ` ${toAscii(meta.version)}` : ''}`,
     `* Erstellt:   ${createdAt.toISOString()} (AIRAC ${airacCycle(createdAt).id})`,
     meta.dataDate && `* Datenstand: ${meta.dataDate} (neueste Aenderung bei openAIP)`,
     meta.fetchedAt && `* Abgerufen:  ${meta.fetchedAt}`,

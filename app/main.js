@@ -1,6 +1,7 @@
 // Oberfläche der PC-Anwendung. Verbindet Speicher, Kern und Karte.
 
 import { AirspaceMap } from './map.js';
+import { APP_VERSION, APP_STAGE } from './version.js';
 import {
   PATHS, snapshotPath, hasFolderAccess, loadSavedFolder, pickFolder, folderPermission,
   FolderStore, BrowserStore, saveFileAs,
@@ -737,6 +738,7 @@ async function exportSelection(sel) {
     fetchedAt: state.snapshot.fetchedAt,
     countries: Object.keys(state.snapshot.countries ?? {}),
     note: `Bearbeitungsstand: ${sel.name} - ${removed.length} Luftraeume entfernt`,
+    version: `${APP_VERSION} (${APP_STAGE})`,
   });
   const where = await state.store.writeText(path, text);
   return `„${sel.name}“: ${written} Lufträume → ${where}`
@@ -853,6 +855,7 @@ function buildControls() {
 }
 
 async function start() {
+  $('app-version').textContent = `${APP_STAGE} ${APP_VERSION}`;
   buildControls();
   renderSelectionBar();
 
