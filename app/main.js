@@ -704,11 +704,15 @@ function currentFilter() {
 
 /** Treffer berechnen: normale Filter oder – bei „Entfernte prüfen“ – alle entfernten. */
 function computeHits() {
+  const filtered = highlightMatches(state.airspaces, currentFilter());
   if (state.review) {
+    // Prüfmodus: alle entfernten – aktive Filter grenzen sie weiter ein
     state.hits = new Set();
-    state.airspaces.forEach((a, i) => { if (state.removed.has(a._id)) state.hits.add(i); });
+    state.airspaces.forEach((a, i) => {
+      if (state.removed.has(a._id) && (!filtered || filtered.has(i))) state.hits.add(i);
+    });
   } else {
-    state.hits = highlightMatches(state.airspaces, currentFilter());
+    state.hits = filtered;
   }
 }
 
@@ -726,7 +730,10 @@ function toggleReview() {
   const b = $('btn-review');
   b.setAttribute('aria-pressed', String(state.review));
   b.textContent = state.review ? 'Prüfen beenden' : 'Entfernte prüfen';
-  for (const el of document.querySelectorAll('#filters input, #max-lower, #name-search, #hl-country-btn')) el.disabled = state.review;
+  $('review-hint').hidden = !state.review;
+  // Im Prüfmodus sind nur „Alle zurückholen“ sinnvoll – „Nur diese behalten“ würde alles andere entfernen
+  $('bulk-remove').disabled = state.review;
+  $('bulk-keep').disabled = state.review;
   toggleCountryMenu(false);
   applyHighlight();
 }
