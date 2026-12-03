@@ -16,6 +16,7 @@
     </header>
 
     <div id="update-hint" class="update-hint" hidden></div>
+    <div id="maps-hint" class="update-hint maps-hint" hidden></div>
     <div id="banner" hidden></div>
 
     <section class="selbar">
@@ -48,6 +49,10 @@
         <div class="row"><span class="k">Abgerufen</span><span id="snap-fetched">–</span></div>
         <div class="row"><span class="k">AIRAC</span><span id="snap-airac">–</span></div>
         <div class="row"><span class="k">Lufträume</span><span id="snap-count">–</span></div>
+        <div class="row"><span class="k">openAIP</span><span id="remote-status">noch nicht geprüft</span></div>
+        <div class="row buttons">
+          <button id="btn-check" type="button" class="small-btn" title="Fragt bei openAIP nach, ob es für deine Länder neue Daten gibt – lädt nichts herunter">Auf neue Karten prüfen</button>
+        </div>
       </div>
       <div class="block">
         <div class="row between"><span class="k">Länder <span id="country-count" class="badge"></span></span>

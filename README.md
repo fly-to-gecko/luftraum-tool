@@ -2,7 +2,7 @@
 
 Lufträume mehrerer Länder von [openAIP](https://www.openaip.net) laden, auf einer Karte auswählen und bereinigen und als OpenAir-Datei für XCSoar exportieren.
 
-**Stand: Phase 1** – PC-Anwendung im Browser (Chrome/Chromium):
+**Stand: Beta 0.5** – PC-Anwendung im Browser (Chrome/Chromium). Die Android-App (Phase 3) ist vorerst zurückgestellt.
 
 - Länder laden, Karte (OpenTopoMap/OSM), Klick-Info mit Auswahlliste bei Überlappung
 - Entfernen/Wiederherstellen (CTR nur mit Rückfrage), Liste der entfernten Lufträume
@@ -13,6 +13,7 @@ Lufträume mehrerer Länder von [openAIP](https://www.openaip.net) laden, auf ei
 - Länderauswahl: ganz Europa. „Karten von openAIP laden“ lädt nur fehlende oder bei openAIP geänderte Länder (kurze Prüfung je Land); „Karten neu laden erzwingen“ lädt alles neu
 - Bearbeitungsstand als Datei sichern und wieder laden; früher entfernte Lufträume werden in neuen Daten über einen Fingerabdruck wiedergefunden und als **Vorschlag** angezeigt (nicht automatisch entfernt)
 - „Entfernte prüfen“: alle entfernten Lufträume des Stands zur letzten Kontrolle hervorheben
+- Hinweis auf neue Karten: beim Start (höchstens 1×/Stunde) oder per Knopf kurze Nachfrage bei openAIP je Land, ob es seit dem eigenen Datenstand Änderungen gibt; dazu Hinweis auf neue AIRAC-Zyklen
 - Export als OpenAir in `airspace/` des XCSoar-Ordners
 
 ## Benutzung

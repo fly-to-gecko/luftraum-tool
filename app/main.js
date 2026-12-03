@@ -142,6 +142,86 @@ async function useStore(store) {
     setStatus($('fetch-status'), 'Noch kein Snapshot im Ordner – Länder wählen und „Karten von openAIP laden“.');
   }
   renderAll();
+  checkForNewMaps({ auto: true });
+}
+
+// ---- Hinweis auf neue Karten bei openAIP ----------------------------------------
+
+const CHECK_INTERVAL_MS = 60 * 60 * 1000; // automatische Prüfung höchstens 1× pro Stunde
+let checking = false;
+
+/**
+ * Fragt je Land kurz bei openAIP nach (2 kleine Anfragen), ob es seit dem
+ * eigenen Datenstand Änderungen gibt. Lädt nichts herunter.
+ * auto: beim Start – nutzt ein Ergebnis der letzten Stunde, statt neu zu fragen.
+ */
+async function checkForNewMaps({ auto = false } = {}) {
+  const snap = state.snapshot;
+  const apiKey = $('api-key').value.trim();
+  if (!snap || checking) return;
+  if (!apiKey) {
+    if (!auto) $('remote-status').textContent = 'Prüfen braucht den API-Schlüssel.';
+    return;
+  }
+  const cached = settings.get('remoteCheck', null);
+  if (auto && cached?.snapshotFetchedAt === snap.fetchedAt && Date.now() - Date.parse(cached.checkedAt) < CHECK_INTERVAL_MS) {
+    showMapsHint(cached);
+    return;
+  }
+  checking = true;
+  $('btn-check').disabled = true;
+  const countries = Object.keys(snap.countries ?? {});
+  const changed = [];
+  const failed = [];
+  try {
+    for (const [n, c] of countries.entries()) {
+      $('remote-status').textContent = `prüfe ${countryName(c)} … (${n + 1}/${countries.length})`;
+      try {
+        const r = await checkCountry(c, { apiKey, since: countryFetchedAt(snap, c), knownCount: snap.countries[c].count });
+        if (r.changed) changed.push({ country: c, updated: r.updated, diff: r.totalCount - snap.countries[c].count });
+      } catch (err) {
+        if (err instanceof OpenAipError && (err.status === 401 || err.status === 403)) throw err;
+        failed.push(c);
+      }
+    }
+    const result = { checkedAt: new Date().toISOString(), snapshotFetchedAt: snap.fetchedAt, changed, failed };
+    settings.set('remoteCheck', result);
+    if (state.snapshot === snap) showMapsHint(result);
+  } catch (err) {
+    $('remote-status').textContent = `Prüfung fehlgeschlagen: ${err.message}`;
+  } finally {
+    checking = false;
+    $('btn-check').disabled = false;
+  }
+}
+
+function showMapsHint(result) {
+  const time = new Date(result.checkedAt).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  const day = new Date(result.checkedAt).toLocaleDateString('de-DE');
+  const failed = result.failed?.length ? ` (nicht prüfbar: ${result.failed.map(countryName).join(', ')})` : '';
+  const since = cyclesStartedSince(state.snapshot.fetchedAt);
+  const airac = since
+    ? ` Seit deinem Datenstand ${since === 1 ? 'hat ein neuer AIRAC-Zyklus' : `haben ${since} neue AIRAC-Zyklen`} begonnen (jetzt ${airacCycle().id}).`
+    : '';
+  const hint = $('maps-hint');
+  if (!result.changed.length) {
+    $('remote-status').textContent = `aktuell (geprüft ${day} ${time})${failed}`;
+    hint.hidden = !airac;
+    if (airac) hint.replaceChildren(`openAIP meldet keine Änderungen.${airac} openAIP ist community-gepflegt und nicht direkt an das AIP gekoppelt.`);
+    return;
+  }
+  const detail = (x) => {
+    const parts = [];
+    if (x.updated) parts.push(`${x.updated} geändert`);
+    if (x.diff > 0) parts.push(`${x.diff} neu`);
+    if (x.diff < 0) parts.push(`${-x.diff} weggefallen`);
+    return `${countryName(x.country)}${parts.length ? ` (${parts.join(', ')})` : ''}`;
+  };
+  $('remote-status').textContent = `${plural(result.changed.length, 'Land', 'Länder')} mit neuen Daten (geprüft ${day} ${time})${failed}`;
+  hint.hidden = false;
+  hint.replaceChildren(
+    h('b', {}, 'Neue Karten bei openAIP: '), result.changed.map(detail).join(', '), '.', airac, ' ',
+    h('button', { type: 'button', class: 'primary', onclick: () => loadMaps(false) }, 'Geänderte Länder laden'));
 }
 
 async function connectFolder(handle, request) {
@@ -366,6 +446,9 @@ async function loadMaps(force) {
     }
 
     if (!toFetch.length && !dropped.length) {
+      const ok = { checkedAt: new Date().toISOString(), snapshotFetchedAt: prev.fetchedAt, changed: [], failed: [] };
+      settings.set('remoteCheck', ok);
+      showMapsHint(ok);
       setStatus(status, [`Alle ${plural(selected.length, 'Land ist', 'Länder sind')} aktuell – nichts neu geladen.`,
         failed.length ? `Nicht prüfbar: ${failed.join('; ')}` : '',
         'Zum vollständigen Neuladen: „Karten neu laden erzwingen“.'].filter(Boolean).join('\n'));
@@ -398,6 +481,11 @@ async function loadMaps(force) {
     const where = await state.store.writeText(snapshotPath(snapshot.fetchedAt.slice(0, 10)), JSON.stringify(snapshot));
     await pruneSnapshots().catch((err) => console.warn('Aufräumen alter Snapshots:', err));
     await setSnapshot(snapshot, { zoom: !prev });
+    // Frisch geladen → Hinweis zurücksetzen, nicht geladene Länder bleiben „geändert“
+    const still = (settings.get('remoteCheck', null)?.changed ?? []).filter((x) => !loaded.has(x.country) && snapshot.countries[x.country]);
+    const fresh = { checkedAt: new Date().toISOString(), snapshotFetchedAt: snapshot.fetchedAt, changed: still, failed: [] };
+    settings.set('remoteCheck', fresh);
+    showMapsHint(fresh);
     const names = (list) => list.map(countryName).join(', ');
     setStatus(status, [
       results.length ? `Neu geladen: ${names([...loaded])}` : '',
@@ -901,6 +989,7 @@ function buildControls() {
   $('export-name').addEventListener('change', changeExportName);
 
   $('btn-fetch').addEventListener('click', () => loadMaps(false));
+  $('btn-check').addEventListener('click', () => checkForNewMaps());
   $('btn-fetch-force').addEventListener('click', () => {
     if (confirm('Alle gewählten Länder komplett neu von openAIP laden?')) loadMaps(true);
   });
