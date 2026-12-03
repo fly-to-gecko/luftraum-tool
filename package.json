@@ -1,6 +1,6 @@
 {
   "name": "luftraum-tool",
-  "version": "0.6.8",
+  "version": "0.6.9",
   "private": true,
   "description": "openAIP-Lufträume auswählen, bereinigen und als OpenAir für XCSoar exportieren",
   "type": "module",

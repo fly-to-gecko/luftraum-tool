@@ -111,6 +111,11 @@ Browser, alle Dateien im gewählten Ordner. Technisch bedingt erhalten folgende 
 GitHub Pages (Auslieferung des Programms), openAIP (Datenabruf), OpenTopoMap, OpenStreetMap Foundation und Esri
 (Kartenkacheln). Es gelten deren Datenschutzerklärungen.
 
+## Entwicklung
+
+Entwickelt von **Nadja Cu** (GitHub: fly-to-gecko) – Fragen, Ideen und Fehlermeldungen gerne als
+[Issue auf GitHub](https://github.com/fly-to-gecko/luftraum-tool/issues).
+
 ## Daten und Lizenz
 
 - Der Code steht unter der MIT-Lizenz.

@@ -149,3 +149,7 @@ h1 .version { font-size: 11px; font-weight: 600; vertical-align: middle; margin-
 #disclaimer[open] { display: flex; flex-direction: column; }
 .disclaimer-actions { display: flex; justify-content: flex-end; margin-top: 14px; }
 .footer-warn { margin-bottom: 6px; color: #8a5a00; }
+.credit { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; color: var(--text); text-decoration: none; line-height: 1.35; }
+.credit:hover span b { text-decoration: underline; }
+.credit img { flex: none; }
+.guide-credit { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13px; }
