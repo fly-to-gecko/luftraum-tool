@@ -52,6 +52,7 @@ test('Snapshot führt grenzüberschreitende Lufträume über die ID zusammen', (
   assert.equal(snap.airspaces.length, 2);
   assert.equal(snap.airspaces.find((a) => a._id === 's').updatedAt, '2026-02-01T00:00:00Z');
   assert.equal(snap.dataDate, '2026-03-01T00:00:00Z');
-  assert.deepEqual(snap.countries, { DE: { count: 2 }, CH: { count: 1 } });
+  const at = '2026-12-02T00:00:00.000Z';
+  assert.deepEqual(snap.countries, { DE: { count: 2, fetchedAt: at }, CH: { count: 1, fetchedAt: at } });
   assert.equal(newestUpdate([]), null);
 });

@@ -27,6 +27,11 @@
         <button id="sel-rename" type="button">Umbenennen</button>
         <button id="sel-delete" type="button" class="danger">Löschen</button>
       </div>
+      <div class="row buttons">
+        <button id="sel-save" type="button" title="Diesen Stand als Datei auf dem PC sichern">Stand sichern …</button>
+        <button id="sel-load" type="button" title="Gesicherten Stand als neuen Bearbeitungsstand laden – passt ihn an die aktuellen Karten an">Stand laden …</button>
+        <input id="sel-file" type="file" accept=".json,application/json" hidden>
+      </div>
       <div id="sel-summary" class="status"></div>
     </section>
 
@@ -68,7 +73,8 @@
           </div>
           <input id="api-key" type="password" autocomplete="off" spellcheck="false" placeholder="Schlüssel einfügen">
         </div>
-        <button id="btn-fetch" type="button" class="primary">Karten von openAIP laden</button>
+        <button id="btn-fetch" type="button" class="primary" title="Lädt nur Länder, die fehlen oder sich bei openAIP geändert haben">Karten von openAIP laden</button>
+        <button id="btn-fetch-force" type="button" class="small-btn" title="Alle gewählten Länder komplett neu laden, auch wenn sie aktuell sind">Karten neu laden erzwingen</button>
         <div id="fetch-status" class="status"></div>
       </div>
     </details>
@@ -98,6 +104,7 @@
         </label>
         <div class="row buttons">
           <button id="btn-hl-clear" type="button">Filter zurücksetzen</button>
+          <button id="btn-review" type="button" aria-pressed="false" title="Alle entfernten Lufträume dieses Stands zur letzten Kontrolle zeigen">Entfernte prüfen</button>
         </div>
         <div id="bulk" class="bulk" hidden>
           <div class="k">Mit den Hervorgehobenen (im aktuellen Stand):</div>
@@ -108,6 +115,20 @@
           </div>
         </div>
         <ul id="hl-list" class="list"></ul>
+      </div>
+    </details>
+
+    <details id="suggest-section" hidden>
+      <summary>Vorschläge <span id="suggest-count" class="badge"></span></summary>
+      <div class="block">
+        <p class="hint">Früher entfernte Lufträume haben in den aktuellen Daten eine neue ID. Diese Zuordnungen sind Vorschläge –
+          bis du übernimmst, bleiben die Lufträume in der Datei.</p>
+        <div class="row buttons">
+          <button id="suggest-accept-safe" type="button" class="primary">Alle sicheren übernehmen</button>
+        </div>
+        <ul id="suggest-list" class="list"></ul>
+        <div id="gone-head" class="k" hidden>Nicht mehr in den Daten gefunden:</div>
+        <ul id="gone-list" class="list"></ul>
       </div>
     </details>
 

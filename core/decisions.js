@@ -157,3 +157,55 @@ export function applySelection(airspaces, selection) {
   for (const a of airspaces) (ids.has(a._id) ? removed : kept).push(a);
   return { kept, removed };
 }
+
+/** Gemerkten Eintrag auf einen Luftraum der neuen Daten umhängen (Vorschlag übernommen). */
+export function relinkEntry(decisions, selId, oldId, airspace, { now = new Date() } = {}) {
+  const sel = getSelection(decisions, selId);
+  if (sel.removed.some((r) => r.id === airspace._id)) {
+    // schon entfernt → alter Eintrag ist überflüssig
+    return restoreAirspaces(decisions, selId, [oldId], { now });
+  }
+  const removed = sel.removed.map((r) => (r.id === oldId
+    ? { ...fingerprint(airspace), removedAt: r.removedAt, reason: r.reason, relinkedFrom: oldId, relinkedAt: now.toISOString() }
+    : r));
+  return replaceSelection(decisions, { ...sel, removed }, now);
+}
+
+// ---- Stand als eigene Datei sichern / laden ------------------------------------
+
+export const STAND_FILE_KIND = 'luftraum-tool-bearbeitungsstand';
+
+/** Ein Stand als eigenständige JSON-Datei (Sicherung auf dem PC). */
+export function selectionToFile(selection, { snapshot = null, now = new Date() } = {}) {
+  return {
+    kind: STAND_FILE_KIND,
+    version: 1,
+    savedAt: now.toISOString(),
+    data: snapshot ? { fetchedAt: snapshot.fetchedAt, dataDate: snapshot.dataDate, countries: Object.keys(snapshot.countries ?? {}) } : null,
+    selection: { name: selection.name, exportName: selection.exportName, removed: selection.removed },
+  };
+}
+
+/** Freien Dateinamen finden: name.txt → name-2.txt … */
+function freeExportName(decisions, wanted) {
+  const taken = new Set(decisions.selections.map((s) => s.exportName.toLowerCase()));
+  if (!taken.has(wanted.toLowerCase())) return wanted;
+  const base = wanted.replace(/\.txt$/i, '');
+  for (let n = 2; ; n++) if (!taken.has(`${base}-${n}.txt`.toLowerCase())) return `${base}-${n}.txt`;
+}
+
+/** Gesicherten Stand als NEUEN Bearbeitungsstand übernehmen. */
+export function selectionFromFile(decisions, json, { now = new Date() } = {}) {
+  const f = typeof json === 'string' ? JSON.parse(json) : json;
+  if (f?.kind !== STAND_FILE_KIND || !f.selection || !Array.isArray(f.selection.removed)) {
+    throw new Error('Das ist keine Sicherung eines Bearbeitungsstands.');
+  }
+  if (f.version > 1) throw new Error('Die Sicherung stammt von einer neueren Version des Tools.');
+  for (const r of f.selection.removed) if (typeof r?.id !== 'string') throw new Error('Eintrag ohne ID in der Sicherung.');
+  const names = new Set(decisions.selections.map((s) => s.name));
+  let name = String(f.selection.name || 'Geladener Stand').trim();
+  if (names.has(name)) name = `${name} (geladen ${now.toISOString().slice(0, 10)})`;
+  const wanted = isValidExportName(f.selection.exportName) ? f.selection.exportName.trim() : exportNameFor(name);
+  const sel = makeSelection({ name, exportName: freeExportName(decisions, wanted), removed: f.selection.removed, now });
+  return { decisions: { ...decisions, updatedAt: now.toISOString(), selections: [...decisions.selections, sel] }, id: sel.id };
+}

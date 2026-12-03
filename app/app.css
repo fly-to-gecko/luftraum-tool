@@ -97,3 +97,10 @@ footer { margin-top: auto; padding: 12px 16px; font-size: 12px; color: var(--mut
 .info .sect { margin: 6px 0 2px; font-weight: 600; font-size: 12.5px; }
 .info .remarks { white-space: pre-line; color: var(--muted); font-size: 12px; max-height: 90px; overflow-y: auto; }
 .info td.mono { font-variant-numeric: tabular-nums; }
+
+.small-btn { font-size: 12.5px; padding: 3px 8px; color: var(--muted); }
+button[aria-pressed="true"] { background: #fde2e1; border-color: var(--danger); color: var(--danger); }
+.q { font-size: 11px; padding: 0 5px; border-radius: 4px; white-space: nowrap; }
+.q.sicher { background: #e3f2e5; color: #1b5e20; }
+.q.wahrscheinlich { background: #fff4d6; color: #7a5b00; }
+.list li .arrow { color: var(--muted); }

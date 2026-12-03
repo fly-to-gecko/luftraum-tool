@@ -108,6 +108,15 @@ export class FolderStore {
     return `${this.root.name}/${path}`;
   }
 
+  async remove(path) {
+    const { dirs, name } = splitPath(path);
+    try {
+      await (await this.#dir(dirs, false)).removeEntry(name);
+    } catch (err) {
+      if (err.name !== 'NotFoundError') throw err;
+    }
+  }
+
   async list(dirPath) {
     try {
       const dir = await this.#dir(dirPath ? splitPath(`${dirPath}/x`).dirs : [], false);
@@ -161,4 +170,27 @@ export class BrowserStore {
   async list() {
     return [];
   }
+
+  async remove() {}
+}
+
+/** Text als Datei auf dem PC speichern: mit Speichern-Dialog (Chrome) oder als Download. */
+export async function saveFileAs(suggestedName, text) {
+  if (typeof window.showSaveFilePicker === 'function') {
+    const handle = await window.showSaveFilePicker({
+      id: 'luftraum-stand', suggestedName,
+      types: [{ description: 'Bearbeitungsstand (JSON)', accept: { 'application/json': ['.json'] } }],
+    });
+    const w = await handle.createWritable();
+    await w.write(text);
+    await w.close();
+    return handle.name;
+  }
+  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  const a = Object.assign(document.createElement('a'), { href: url, download: suggestedName });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  return `Download ${suggestedName}`;
 }

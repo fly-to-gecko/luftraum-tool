@@ -10,7 +10,9 @@ Lufträume mehrerer Länder von [openAIP](https://www.openaip.net) laden, auf ei
 - **Bearbeitungsstände:** mehrere Auswahlen aus denselben Daten, jede mit eigener Löschliste und eigener Datei (z. B. Hauptdatei ohne Sperrgebiete + `sperrgebiete.txt`)
 - Sammelaktionen: Hervorgehobene entfernen / nur Hervorgehobene behalten / zurückholen
 - Details mit Frequenzen, Transpondercode, Aktivierung, Betriebszeit, Bemerkungen; Export schreibt `AF`/`AG`/`AX` für XCSoar
-- Länderauswahl: ganz Europa
+- Länderauswahl: ganz Europa. „Karten von openAIP laden“ lädt nur fehlende oder bei openAIP geänderte Länder (kurze Prüfung je Land); „Karten neu laden erzwingen“ lädt alles neu
+- Bearbeitungsstand als Datei sichern und wieder laden; früher entfernte Lufträume werden in neuen Daten über einen Fingerabdruck wiedergefunden und als **Vorschlag** angezeigt (nicht automatisch entfernt)
+- „Entfernte prüfen“: alle entfernten Lufträume des Stands zur letzten Kontrolle hervorheben
 - Export als OpenAir in `airspace/` des XCSoar-Ordners
 
 ## Benutzung
@@ -24,7 +26,7 @@ Im Sync-Ordner entstehen:
 
 | Datei | Inhalt |
 |---|---|
-| `luftraum-tool/snapshot-JJJJ-MM-TT.json` | openAIP-Rohdaten (Original) |
+| `luftraum-tool/snapshot-JJJJ-MM-TT.json` | openAIP-Rohdaten (Original); die letzten 3 bleiben erhalten |
 | `luftraum-tool/decisions.json` | deine Bearbeitungsstände mit ihren Löschlisten |
 | `airspace/<name>.txt` | je Bearbeitungsstand eine XCSoar-Datei (Original minus Löschliste) |
 
@@ -43,7 +45,9 @@ core/      reines JavaScript ohne Oberfläche, läuft im Browser, in der Android
   airac.js      AIRAC-Zyklen offline berechnen
   enums.js      openAIP-Typen und -Klassen
   categories.js Farben, Hervorhebungs-Filter, Höhenangaben
-  fingerprint.js / decisions.js  Löschliste mit Fingerabdruck
+  fingerprint.js / decisions.js  Bearbeitungsstände, Löschlisten mit Fingerabdruck
+  match.js      alte Löschungen in neuen Daten wiederfinden (Vorschläge)
+  countries.js  Länderliste Europa
 tools/probe.mjs Phase-0-Test: Länder laden und Datei schreiben
 test/           node --test
 ```

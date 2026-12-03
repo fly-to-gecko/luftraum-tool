@@ -62,3 +62,20 @@ export async function fetchCountryAirspaces(country, opts) {
   }
   return { country, totalCount, items };
 }
+
+/**
+ * Schnelle Prüfung, ob sich die Daten eines Landes geändert haben
+ * (2 kleine Anfragen statt alles neu zu laden).
+ * Geändert = Lufträume mit updatedAt nach `since` ODER andere Gesamtzahl
+ * (fängt auch gelöschte Lufträume ab).
+ * @returns {Promise<{ country: string, changed: boolean, updated: number, totalCount: number }>}
+ */
+export async function checkCountry(country, { since, knownCount, ...opts }) {
+  if (!opts?.apiKey) throw new OpenAipError('Kein API-Schlüssel angegeben.');
+  const base = { country, page: '1', limit: '1', fields: '_id' };
+  const total = await getJson(`${API_BASE}/airspaces?${new URLSearchParams(base)}`, opts);
+  const upd = await getJson(`${API_BASE}/airspaces?${new URLSearchParams({ ...base, updatedAfter: since })}`, opts);
+  const totalCount = total.totalCount ?? 0;
+  const updated = upd.totalCount ?? 0;
+  return { country, changed: updated > 0 || totalCount !== knownCount, updated, totalCount };
+}

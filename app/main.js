@@ -3,16 +3,19 @@
 import { AirspaceMap } from './map.js';
 import {
   PATHS, snapshotPath, hasFolderAccess, loadSavedFolder, pickFolder, folderPermission,
-  FolderStore, BrowserStore,
+  FolderStore, BrowserStore, saveFileAs,
 } from './storage.js';
-import { fetchCountryAirspaces, OpenAipError } from '../core/openaip.js';
-import { buildSnapshot, countriesOf } from '../core/snapshot.js';
+import { fetchCountryAirspaces, checkCountry, OpenAipError } from '../core/openaip.js';
+import { mergeSnapshot, countryFetchedAt, countriesOf } from '../core/snapshot.js';
+import { fingerprint } from '../core/fingerprint.js';
+import { findMatches } from '../core/match.js';
 import { writeOpenAir } from '../core/openair.js';
 import { airacCycle, cyclesStartedSince } from '../core/airac.js';
 import { EUROPE, STANDARD_COUNTRIES, countryName } from '../core/countries.js';
 import {
   DEFAULT_EXPORT, emptyDecisions, parseDecisions, getSelection, addSelection, updateSelectionMeta,
   deleteSelection, removeAirspaces, restoreAirspaces, applySelection, removedIds,
+  relinkEntry, selectionToFile, selectionFromFile, exportNameFor,
 } from '../core/decisions.js';
 import {
   CATEGORY_STYLE, ALL_HIGHLIGHT_FILTERS, colorCategory, describeLimit, describeType, describeClass,
@@ -20,6 +23,7 @@ import {
 } from '../core/categories.js';
 
 const LIST_LIMIT = 400;
+const KEEP_SNAPSHOTS = 3;
 
 // ---- Zustand ------------------------------------------------------------------
 
@@ -31,6 +35,9 @@ const state = {
   activeId: null,       // ID des aktiven Bearbeitungsstands (je Gerät gemerkt)
   removed: new Set(),   // openAIP-IDs, die im aktiven Stand entfernt sind
   hits: null,           // Set<number> | null
+  fps: [],              // Fingerabdrücke der Lufträume (gleiche Reihenfolge)
+  suggestions: { matches: [], unmatched: [], notLoaded: 0 },
+  review: false,        // „Entfernte prüfen“ aktiv
 };
 
 const $ = (id) => document.getElementById(id);
@@ -161,6 +168,7 @@ function setDecisions(next) {
 async function setSnapshot(snapshot, { zoom = false } = {}) {
   state.snapshot = snapshot;
   state.airspaces = snapshot.airspaces ?? [];
+  state.fps = state.airspaces.map(fingerprint);
   await redrawMap();
   if (zoom) map.zoomToAll();
   renderAll();
@@ -171,8 +179,10 @@ async function redrawMap() {
   state.removed = removedIds(activeSel());
   map.closePopup();
   await map.setAirspaces(state.airspaces, state.removed);
-  state.hits = highlightMatches(state.airspaces, currentFilter());
+  computeHits();
+  map.showRemoved(state.review || $('show-removed').checked);
   map.setHighlight(state.hits);
+  computeSuggestions();
 }
 
 function renderAll() {
@@ -180,6 +190,7 @@ function renderAll() {
   renderSelectionBar();
   renderRemoved();
   renderHighlightList();
+  renderSuggestions();
 }
 
 function renderSnapshotInfo() {
@@ -274,49 +285,190 @@ function selectedCountries() {
   return [...document.querySelectorAll('#countries input:checked')].map((i) => i.value);
 }
 
-async function fetchFromOpenAip() {
+/** Alte Snapshots im Ordner aufräumen (die neuesten KEEP_SNAPSHOTS bleiben für Vergleiche). */
+async function pruneSnapshots() {
+  const snaps = (await state.store.list(PATHS.toolDir)).filter((n) => /^snapshot-\d{4}-\d{2}-\d{2}\.json$/.test(n));
+  for (const name of snaps.slice(0, Math.max(0, snaps.length - KEEP_SNAPSHOTS))) {
+    await state.store.remove(`${PATHS.toolDir}/${name}`);
+  }
+}
+
+/**
+ * Karten laden. Normal: nur Länder, die fehlen oder sich bei openAIP geändert
+ * haben (kurze Prüfung je Land). force: alle gewählten Länder komplett neu.
+ */
+async function loadMaps(force) {
   const apiKey = $('api-key').value.trim();
-  const countries = selectedCountries();
+  const selected = selectedCountries();
   const status = $('fetch-status');
   if (!state.store) return setStatus(status, 'Bitte zuerst den XCSoar-Ordner wählen.', true);
   if (!apiKey) return setStatus(status, 'Bitte zuerst den openAIP-API-Schlüssel eintragen (siehe „?“).', true);
-  if (!countries.length) return setStatus(status, 'Bitte mindestens ein Land wählen.', true);
+  if (!selected.length) return setStatus(status, 'Bitte mindestens ein Land wählen.', true);
 
-  $('btn-fetch').disabled = true;
+  const prev = state.snapshot;
+  const present = Object.keys(prev?.countries ?? {});
+  const missing = selected.filter((c) => !present.includes(c));
+  const dropped = present.filter((c) => !selected.includes(c));
+  const failed = [];
+  let toFetch = force ? [...selected] : [...missing];
+  const unchanged = [];
+
+  for (const b of [$('btn-fetch'), $('btn-fetch-force')]) b.disabled = true;
   try {
+    if (!force) {
+      const toCheck = selected.filter((c) => present.includes(c));
+      for (const [n, c] of toCheck.entries()) {
+        setStatus(status, `Prüfe ${countryName(c)} auf Änderungen … (${n + 1}/${toCheck.length})`);
+        try {
+          const r = await checkCountry(c, { apiKey, since: countryFetchedAt(prev, c), knownCount: prev.countries[c].count });
+          (r.changed ? toFetch : unchanged).push(c);
+        } catch (err) {
+          if (err instanceof OpenAipError && (err.status === 401 || err.status === 403)) throw err;
+          failed.push(`${countryName(c)} (Prüfung: ${err.message})`);
+          unchanged.push(c);
+        }
+      }
+    }
+
+    if (!toFetch.length && !dropped.length) {
+      setStatus(status, [`Alle ${plural(selected.length, 'Land ist', 'Länder sind')} aktuell – nichts neu geladen.`,
+        failed.length ? `Nicht prüfbar: ${failed.join('; ')}` : '',
+        'Zum vollständigen Neuladen: „Karten neu laden erzwingen“.'].filter(Boolean).join('\n'));
+      return;
+    }
+
     const results = [];
-    const failed = [];
-    for (const [n, c] of countries.entries()) {
+    for (const [n, c] of toFetch.entries()) {
       try {
         results.push(await fetchCountryAirspaces(c, {
           apiKey, pageDelayMs: 300,
           onProgress: ({ page, totalPages, loaded }) =>
-            setStatus(status, `${countryName(c)}: Seite ${page}/${totalPages ?? '?'} – ${loaded} Lufträume\n(${n + 1} von ${countries.length} Ländern)`),
+            setStatus(status, `${countryName(c)}: Seite ${page}/${totalPages ?? '?'} – ${loaded} Lufträume\n(${n + 1} von ${toFetch.length} Ländern)`),
         }));
       } catch (err) {
-        // Schlüsselproblem betrifft alle Länder → sofort abbrechen
         if (err instanceof OpenAipError && (err.status === 401 || err.status === 403)) throw err;
         failed.push(`${countryName(c)} (${err.message})`);
       }
     }
-    if (!results.length) throw new Error(`Kein Land konnte geladen werden: ${failed.join('; ')}`);
-    if (failed.length && !confirm(`Nicht geladen: ${failed.join('; ')}.\n\nMit den übrigen ${results.length} Ländern weitermachen?`)) {
+    const loaded = new Set(results.map((r) => r.country));
+    // Länder, deren Neuladen scheiterte, behalten ihre alten Daten
+    const keep = selected.filter((c) => present.includes(c) && !loaded.has(c));
+    if (!results.length && !dropped.length) throw new Error(`Nichts geladen: ${failed.join('; ')}`);
+    if (failed.length && !confirm(`Nicht geladen: ${failed.join('; ')}.\n\nMit dem Rest weitermachen?`)) {
       setStatus(status, 'Abgebrochen – bisheriger Stand bleibt.');
       return;
     }
-    const snapshot = buildSnapshot(results);
-    const path = snapshotPath(snapshot.fetchedAt.slice(0, 10));
-    const where = await state.store.writeText(path, JSON.stringify(snapshot));
-    await setSnapshot(snapshot, { zoom: true });
+
+    const snapshot = mergeSnapshot(prev, keep, results);
+    const where = await state.store.writeText(snapshotPath(snapshot.fetchedAt.slice(0, 10)), JSON.stringify(snapshot));
+    await pruneSnapshots().catch((err) => console.warn('Aufräumen alter Snapshots:', err));
+    await setSnapshot(snapshot, { zoom: !prev });
+    const names = (list) => list.map(countryName).join(', ');
     setStatus(status, [
-      `${snapshot.airspaces.length} Lufträume geladen.`,
-      failed.length ? `Fehlend: ${failed.join('; ')}` : '',
-      where ? `Gespeichert: ${where}` : 'Ohne Ordner nicht gespeichert.',
+      results.length ? `Neu geladen: ${names([...loaded])}` : '',
+      keep.length ? `Unverändert übernommen: ${names(keep)}` : '',
+      dropped.length ? `Abgewählt und entfernt: ${names(dropped)}` : '',
+      failed.length ? `Fehler: ${failed.join('; ')}` : '',
+      `${snapshot.airspaces.length} Lufträume. ${where ? `Gespeichert: ${where}` : 'Ohne Ordner nicht gespeichert.'}`,
+      state.suggestions.matches.length ? `${plural(state.suggestions.matches.length, 'Vorschlag', 'Vorschläge')} zu früher entfernten Lufträumen – siehe „Vorschläge“.` : '',
     ].filter(Boolean).join('\n'));
   } catch (err) {
     setStatus(status, `Fehler: ${err.message}`, true);
   } finally {
-    $('btn-fetch').disabled = false;
+    for (const b of [$('btn-fetch'), $('btn-fetch-force')]) b.disabled = false;
+  }
+}
+
+// ---- Vorschläge (gemerkte Löschungen in neuen Daten) ----------------------------
+
+function computeSuggestions() {
+  const sel = activeSel();
+  if (!state.snapshot) {
+    state.suggestions = { matches: [], unmatched: [], notLoaded: 0 };
+    return;
+  }
+  const present = new Set(state.airspaces.map((a) => a._id));
+  const loaded = new Set(Object.keys(state.snapshot.countries ?? {}));
+  const orphans = sel.removed.filter((r) => !present.has(r.id));
+  const inLoaded = orphans.filter((r) => !r.country?.length || r.country.some((c) => loaded.has(c)));
+  const { matches, unmatched } = findMatches(inLoaded, state.airspaces, { fingerprints: state.fps, exclude: state.removed });
+  state.suggestions = { matches, unmatched, notLoaded: orphans.length - inLoaded.length };
+}
+
+function acceptSuggestion(m) {
+  setDecisions(relinkEntry(state.decisions, state.activeId, m.entry.id, state.airspaces[m.index]));
+}
+
+async function acceptSafe() {
+  const safe = state.suggestions.matches.filter((m) => m.quality === 'sicher');
+  if (!safe.length) return alert('Keine sicheren Vorschläge offen.');
+  if (!confirm(`${plural(safe.length, 'sicheren Vorschlag', 'sichere Vorschläge')} übernehmen? Diese Lufträume werden dann wieder entfernt.`)) return;
+  for (const m of safe) acceptSuggestion(m);
+  await redrawMap();
+  renderAll();
+}
+
+function renderSuggestions() {
+  const { matches, unmatched, notLoaded } = state.suggestions;
+  const open = matches.length + unmatched.length;
+  $('suggest-section').hidden = !open;
+  if (open && !$('suggest-section').dataset.seen) {
+    $('suggest-section').open = true;
+    $('suggest-section').dataset.seen = '1';
+  }
+  $('suggest-count').textContent = open ? `(${open}${notLoaded ? `, ${notLoaded} aus nicht geladenen Ländern` : ''})` : '';
+  $('suggest-accept-safe').disabled = !matches.some((m) => m.quality === 'sicher');
+
+  const sorted = [...matches].sort((a, b) => b.score - a.score || a.entry.name.localeCompare(b.entry.name, 'de'));
+  const items = sorted.slice(0, LIST_LIMIT).map((m) => {
+    const a = state.airspaces[m.index];
+    const renamed = a.name !== m.entry.name;
+    return h('li', { title: m.reason },
+      h('span', { class: `q ${m.quality}` }, m.quality),
+      h('button', { class: 'link name', type: 'button', onclick: () => focus(m.index) },
+        renamed ? `${m.entry.name} → ${a.name}` : a.name),
+      h('button', { type: 'button', class: 'danger', title: 'Übernehmen: Luftraum wieder entfernen',
+        onclick: async () => { acceptSuggestion(m); map.setRemoved(m.index, true); state.removed.add(a._id); afterChange(); } }, 'Entfernen'),
+      h('button', { type: 'button', title: 'Verwerfen: Luftraum bleibt in der Datei, alter Eintrag wird gelöscht',
+        onclick: () => { setDecisions(restoreAirspaces(state.decisions, state.activeId, [m.entry.id])); afterChange(); } }, 'Behalten'));
+  });
+  $('suggest-list').replaceChildren(...items);
+
+  $('gone-head').hidden = !unmatched.length;
+  $('gone-list').replaceChildren(...unmatched.slice(0, LIST_LIMIT).map((e) =>
+    h('li', {},
+      h('span', { class: 'name', title: `${e.name} (${(e.country ?? []).join('/')})` }, e.name),
+      h('button', { type: 'button', title: 'Eintrag aus der Löschliste streichen',
+        onclick: () => { setDecisions(restoreAirspaces(state.decisions, state.activeId, [e.id])); afterChange(); } }, 'Aus Liste streichen'))));
+}
+
+// ---- Stand sichern / laden ---------------------------------------------------------
+
+async function saveStand() {
+  const sel = activeSel();
+  const text = JSON.stringify(selectionToFile(sel, { snapshot: state.snapshot }), null, 1);
+  const name = `bearbeitungsstand-${exportNameFor(sel.name).replace(/\.txt$/, '')}-${new Date().toISOString().slice(0, 10)}.json`;
+  try {
+    const where = await saveFileAs(name, text);
+    $('sel-summary').textContent = `„${sel.name}“ gesichert: ${where}`;
+  } catch (err) {
+    if (err.name !== 'AbortError') alert(`Sichern fehlgeschlagen: ${err.message}`);
+  }
+}
+
+async function loadStand(file) {
+  try {
+    const r = selectionFromFile(state.decisions, await file.text());
+    setDecisions(r.decisions);
+    await switchSelection(r.id);
+    const sel = activeSel();
+    const present = new Set(state.airspaces.map((a) => a._id));
+    const direct = sel.removed.filter((e) => present.has(e.id)).length;
+    $('sel-summary').textContent = `Geladen als „${sel.name}“ (${sel.exportName}): ${sel.removed.length} Einträge, `
+      + `${direct} direkt zugeordnet, ${plural(state.suggestions.matches.length, 'Vorschlag', 'Vorschläge')}, `
+      + `${state.suggestions.unmatched.length} nicht gefunden.`;
+  } catch (err) {
+    alert(`Laden fehlgeschlagen: ${err.message}`);
   }
 }
 
@@ -441,9 +593,11 @@ function restore(index, lngLat) {
 }
 
 function afterChange() {
+  computeSuggestions();
   renderSelectionBar();
   renderRemoved();
   renderHighlightList();
+  renderSuggestions();
 }
 
 async function bulk(action) {
@@ -512,13 +666,32 @@ function currentFilter() {
   };
 }
 
+/** Treffer berechnen: normale Filter oder – bei „Entfernte prüfen“ – alle entfernten. */
+function computeHits() {
+  if (state.review) {
+    state.hits = new Set();
+    state.airspaces.forEach((a, i) => { if (state.removed.has(a._id)) state.hits.add(i); });
+  } else {
+    state.hits = highlightMatches(state.airspaces, currentFilter());
+  }
+}
+
 function applyHighlight() {
-  const f = currentFilter();
-  settings.set('filter', { keys: f.keys });
-  state.hits = highlightMatches(state.airspaces, f);
+  settings.set('filter', { keys: currentFilter().keys });
+  computeHits();
+  map.showRemoved(state.review || $('show-removed').checked);
   map.setHighlight(state.hits);
   map.closePopup();
   renderHighlightList();
+}
+
+function toggleReview() {
+  state.review = !state.review;
+  const b = $('btn-review');
+  b.setAttribute('aria-pressed', String(state.review));
+  b.textContent = state.review ? 'Prüfen beenden' : 'Entfernte prüfen';
+  for (const el of document.querySelectorAll('#filters input, #max-lower, #name-search')) el.disabled = state.review;
+  applyHighlight();
 }
 
 function renderHighlightList() {
@@ -529,7 +702,7 @@ function renderHighlightList() {
     $('hl-count').textContent = '';
     return;
   }
-  const showRemoved = $('show-removed').checked;
+  const showRemoved = state.review || $('show-removed').checked;
   const idx = [...state.hits].filter((i) => showRemoved || !state.removed.has(state.airspaces[i]._id));
   idx.sort((x, y) => state.airspaces[x].name.localeCompare(state.airspaces[y].name, 'de'));
   const removedHits = state.hits.size - [...state.hits].filter((i) => !state.removed.has(state.airspaces[i]._id)).length;
@@ -638,6 +811,15 @@ function buildControls() {
   const debounced = () => { clearTimeout(t); t = setTimeout(applyHighlight, 250); };
   $('max-lower').addEventListener('input', debounced);
   $('name-search').addEventListener('input', debounced);
+  $('btn-review').addEventListener('click', toggleReview);
+  $('suggest-accept-safe').addEventListener('click', acceptSafe);
+  $('sel-save').addEventListener('click', saveStand);
+  $('sel-load').addEventListener('click', () => $('sel-file').click());
+  $('sel-file').addEventListener('change', (e) => {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    if (f) loadStand(f);
+  });
   $('btn-hl-clear').addEventListener('click', () => {
     for (const i of document.querySelectorAll('#filters input')) i.checked = false;
     $('max-lower').value = '';
@@ -655,7 +837,10 @@ function buildControls() {
   $('sel-delete').addEventListener('click', removeSelection);
   $('export-name').addEventListener('change', changeExportName);
 
-  $('btn-fetch').addEventListener('click', fetchFromOpenAip);
+  $('btn-fetch').addEventListener('click', () => loadMaps(false));
+  $('btn-fetch-force').addEventListener('click', () => {
+    if (confirm('Alle gewählten Länder komplett neu von openAIP laden?')) loadMaps(true);
+  });
   $('btn-export').addEventListener('click', () => exportOpenAir(false));
   $('btn-export-all').addEventListener('click', () => exportOpenAir(true));
   $('btn-folder').addEventListener('click', async () => {
@@ -701,4 +886,4 @@ async function start() {
 start().catch((err) => banner(`Fehler beim Start: ${err.message}`));
 
 // Für Tests in der Browser-Konsole
-window.__luftraum = { state, map };
+window.__luftraum = { state, map, setSnapshot, loadStand };

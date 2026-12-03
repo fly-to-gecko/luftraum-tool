@@ -65,12 +65,20 @@ export class AirspaceMap {
       {
         id: 'as-removed-fill', type: 'fill', source: 'airspaces', filter: ['get', 'removed'],
         layout: { visibility: 'none' },
-        paint: { 'fill-color': '#555', 'fill-opacity': ['case', state('sel'), 0.3, 0.04] },
+        paint: {
+          'fill-color': ['case', state('hl'), '#b3261e', '#555'],
+          'fill-opacity': ['case', state('sel'), 0.35, state('hl'), 0.22, state('dim'), 0.01, 0.04],
+        },
       },
       {
         id: 'as-removed-line', type: 'line', source: 'airspaces', filter: ['get', 'removed'],
         layout: { visibility: 'none' },
-        paint: { 'line-color': '#444', 'line-width': ['case', state('sel'), 3, 1.2], 'line-dasharray': [2, 2] },
+        paint: {
+          'line-color': ['case', state('hl'), '#b3261e', '#444'],
+          'line-width': ['case', state('sel'), 3, state('hl'), 2, 1.2],
+          'line-opacity': ['case', state('dim'), 0.2, 0.9],
+          'line-dasharray': [2, 2],
+        },
       },
     );
 
