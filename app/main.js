@@ -907,8 +907,30 @@ function buildControls() {
   });
 }
 
+/**
+ * Eigener Service Worker (sw.js) holt jede Programmdatei frisch vom Server.
+ * Zusätzlich: Steht auf dem Server schon eine neuere Version, als hier läuft,
+ * gibt es einen Hinweis mit Knopf zum Neuladen.
+ */
+async function setupUpdates() {
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    navigator.serviceWorker.register('./sw.js').catch((err) => console.warn('Service Worker:', err));
+  }
+  try {
+    const res = await fetch(`./app/version.js?t=${Date.now()}`, { cache: 'no-store' });
+    const remote = (await res.text()).match(/APP_VERSION = '([^']+)'/)?.[1];
+    if (remote && remote !== APP_VERSION) {
+      const b = $('update-hint');
+      b.hidden = false;
+      b.replaceChildren(`Neue Version ${remote} verfügbar (hier läuft noch ${APP_VERSION}). `,
+        h('button', { type: 'button', class: 'primary', onclick: () => location.reload() }, 'Jetzt neu laden'));
+    }
+  } catch { /* offline – kein Hinweis */ }
+}
+
 async function start() {
   $('app-version').textContent = `${APP_STAGE} ${APP_VERSION}`;
+  setupUpdates();
   buildControls();
   renderSelectionBar();
 
