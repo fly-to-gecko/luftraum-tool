@@ -1,0 +1,13 @@
+{
+  "name": "luftraum-tool",
+  "version": "0.0.1",
+  "private": true,
+  "description": "openAIP-Lufträume auswählen, bereinigen und als OpenAir für XCSoar exportieren",
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test \"test/**/*.test.mjs\"",
+    "probe": "node tools/probe.mjs"
+  }
+}

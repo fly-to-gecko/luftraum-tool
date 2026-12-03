@@ -1,0 +1,13 @@
+# openAIP-Daten (CC BY-NC) und Snapshots gehören nicht ins öffentliche Repo
+data/
+*.snapshot.json
+
+# Geheimnisse – der API-Schlüssel liegt nur lokal
+.env
+*.key
+apikey
+
+# Werkzeuge
+node_modules/
+.claude/settings.local.json
+*.tmp
