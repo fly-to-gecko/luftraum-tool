@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "Luftraum-Tool für XCSoar",
+  "short_name": "Luftraum-Tool",
+  "description": "Lufträume und Flugplätze aus openAIP auswählen und als OpenAir/CUP für XCSoar schreiben.",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#1e4fc4",
+  "icons": [
+    { "src": "app/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "app/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "app/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "app/icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

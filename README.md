@@ -21,7 +21,7 @@ Lufträume mehrerer Länder von [openAIP](https://www.openaip.net) laden, auf ei
 ## Benutzung
 
 1. In **Chrome** öffnen (Firefox kann nicht direkt in Ordner schreiben).
-2. „XCSoar-Ordner wählen“ → `~/xcsoar-sync`.
+2. „XCSoar-Hauptordner wählen“ → `~/xcsoar-sync`.
 3. API-Schlüssel eintragen (Hilfe über „?“), Länder wählen, „Karten von openAIP laden“.
 4. Lufträume anklicken und entfernen, dann „OpenAir-Datei schreiben“.
 
@@ -33,6 +33,12 @@ Im Sync-Ordner entstehen:
 | `luftraum-tool/decisions.json` | deine Bearbeitungsstände mit ihren Löschlisten |
 | `airspace/<name>.txt` | je Luftraum-Stand eine OpenAir-Datei (Original minus Löschliste) |
 | `waypoints/<name>.cup` | je Flugplatz-Stand eine Wegpunktdatei (SeeYou CUP) |
+
+**Als App installieren:** In Chrome über das Installieren-Symbol in der Adressleiste
+(oder Menü → „Streamen, speichern und teilen“ → „Seite als App installieren“).
+Die App ist dieselbe Seite in eigenem Fenster: Sie lädt Updates weiter von GitHub,
+Schlüssel, Einstellungen und Ordnerfreigabe bleiben im Browser, alle Daten im
+gewählten Ordner auf dem eigenen Rechner. Ohne Netz startet die zuletzt geladene Version.
 
 Lokal testen: `python3 -m http.server 8173 --bind 127.0.0.1` im Projektordner, dann http://localhost:8173.
 Entwicklungsmodus ohne Ordner: `http://localhost:8173/?snapshot=data/<snapshot>.json`.

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#1e4fc4"/>
+  <!-- Luftraum: Polygon und Kreis -->
+  <polygon points="96,150 300,96 420,210 380,400 150,420 70,290" fill="#ffffff" fill-opacity="0.14" stroke="#ffffff" stroke-width="14" stroke-linejoin="round"/>
+  <circle cx="330" cy="330" r="92" fill="#d32f2f" fill-opacity="0.35" stroke="#ff8a80" stroke-width="12" stroke-dasharray="26 18"/>
+  <!-- Segelflugzeug -->
+  <g fill="#ffd54f" stroke="#1e4fc4" stroke-width="4" stroke-linejoin="round">
+    <path d="M60,236 L452,214 L454,230 L270,246 L262,250 L250,250 L242,246 L62,252 Z"/>
+    <path d="M250,160 C262,160 266,190 264,250 L262,350 L250,352 L248,250 C246,190 240,160 250,160 Z"/>
+    <path d="M206,342 L300,336 L302,350 L206,358 Z"/>
+  </g>
+</svg>
