@@ -209,6 +209,7 @@ function renderCountryFilter() {
         if (e.target.checked) state.hlCountries.add(c); else state.hlCountries.delete(c);
         updateCountryButton();
         applyHighlight();
+        toggleCountryMenu(false); // nach der Auswahl sofort zuklappen – für weitere Länder erneut öffnen
       },
     }), `${countryName(c)} `, h('span', { class: 'meta' }, `(${counts.get(c)})`))));
   updateCountryButton();
