@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Luftraum-Tool für XCSoar</title>
+  <link rel="stylesheet" href="vendor/maplibre-gl-6.20.0/maplibre-gl.css">
+  <link rel="stylesheet" href="app/app.css">
+  <script type="module" src="app/main.js"></script>
+</head>
+<body>
+  <aside id="side">
+    <header>
+      <h1>Luftraum-Tool</h1>
+      <p class="sub">openAIP → XCSoar</p>
+    </header>
+
+    <div id="banner" hidden></div>
+
+    <details open>
+      <summary>Daten</summary>
+      <div class="block">
+        <div class="row"><span class="k">Ordner</span><span id="folder-label">–</span></div>
+        <div class="row buttons">
+          <button id="btn-folder" type="button">XCSoar-Ordner wählen</button>
+          <button id="btn-reconnect" type="button" hidden>Ordner wieder verbinden</button>
+        </div>
+        <div class="row"><span class="k">Datenstand</span><span id="snap-date">–</span></div>
+        <div class="row"><span class="k">Abgerufen</span><span id="snap-fetched">–</span></div>
+        <div class="row"><span class="k">AIRAC</span><span id="snap-airac">–</span></div>
+        <div class="row"><span class="k">Lufträume</span><span id="snap-count">–</span></div>
+      </div>
+      <div class="block">
+        <div class="k">Länder</div>
+        <div id="countries" class="checks cols"></div>
+        <label class="field">openAIP-API-Schlüssel
+          <input id="api-key" type="password" autocomplete="off" spellcheck="false" placeholder="nur in diesem Browser gespeichert">
+        </label>
+        <button id="btn-fetch" type="button" class="primary">Von openAIP laden</button>
+        <div id="fetch-status" class="status"></div>
+      </div>
+    </details>
+
+    <details open>
+      <summary>Anzeige</summary>
+      <div class="block">
+        <div class="checks">
+          <label><input type="radio" name="basemap" value="topo" checked> Gelände (OpenTopoMap)</label>
+          <label><input type="radio" name="basemap" value="street"> Straßenkarte (OSM)</label>
+          <label><input type="checkbox" id="show-removed"> Entfernte gestrichelt zeigen</label>
+        </div>
+        <div id="legend" class="legend"></div>
+      </div>
+    </details>
+
+    <details open>
+      <summary>Hervorheben <span id="hl-count" class="badge"></span></summary>
+      <div class="block">
+        <p class="hint">Filter heben nur hervor – entfernt wird nur, was du anklickst.</p>
+        <div id="filters" class="checks"></div>
+        <label class="field">Untergrenze höchstens (ft, FL × 100)
+          <input id="max-lower" type="number" min="0" step="500" placeholder="alle">
+        </label>
+        <label class="field">Name enthält
+          <input id="name-search" type="search" placeholder="z. B. LSR, Zürich">
+        </label>
+        <div class="row buttons">
+          <button id="btn-hl-clear" type="button">Zurücksetzen</button>
+        </div>
+        <ul id="hl-list" class="list"></ul>
+      </div>
+    </details>
+
+    <details>
+      <summary>Entfernt <span id="removed-count" class="badge"></span></summary>
+      <div class="block">
+        <ul id="removed-list" class="list"></ul>
+      </div>
+    </details>
+
+    <details open>
+      <summary>Export</summary>
+      <div class="block">
+        <label class="field">Dateiname im Ordner <code>airspace/</code>
+          <input id="export-name" type="text" spellcheck="false">
+        </label>
+        <button id="btn-export" type="button" class="primary">OpenAir-Datei schreiben</button>
+        <div id="export-status" class="status"></div>
+      </div>
+    </details>
+
+    <footer>
+      Luftraumdaten: <a href="https://www.openaip.net" target="_blank" rel="noopener">openAIP</a>, CC BY-NC 4.0.
+      Community-gepflegt – ersetzt nicht das offizielle AIP.
+    </footer>
+  </aside>
+  <main id="map"></main>
+</body>
+</html>

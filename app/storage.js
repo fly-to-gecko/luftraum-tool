@@ -1,0 +1,164 @@
+// Dateizugriff im Browser.
+// - FolderStore: echter Ordner (~/xcsoar-sync) über die File System Access API
+//   (Chrome/Chromium). Der Ordner-Handle wird in IndexedDB gemerkt.
+// - BrowserStore: Ersatz ohne Ordnerzugriff (z. B. Firefox): Löschliste im
+//   Browserspeicher, Export als Download, Snapshot nur im Arbeitsspeicher.
+
+export const PATHS = Object.freeze({
+  toolDir: 'luftraum-tool',
+  decisions: 'luftraum-tool/decisions.json',
+  airspaceDir: 'airspace',
+});
+
+export const snapshotPath = (date) => `${PATHS.toolDir}/snapshot-${date}.json`;
+
+export const hasFolderAccess = () => typeof window.showDirectoryPicker === 'function';
+
+// ---- IndexedDB (nur für den Ordner-Handle) ---------------------------------
+
+function idb(mode, fn) {
+  return new Promise((resolve, reject) => {
+    const open = indexedDB.open('luftraum-tool', 1);
+    open.onupgradeneeded = () => open.result.createObjectStore('handles');
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const tx = open.result.transaction('handles', mode);
+      const req = fn(tx.objectStore('handles'));
+      tx.oncomplete = () => resolve(req?.result);
+      tx.onerror = () => reject(tx.error);
+    };
+  });
+}
+
+export async function loadSavedFolder() {
+  if (!hasFolderAccess()) return null;
+  try {
+    return (await idb('readonly', (s) => s.get('root'))) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export async function pickFolder() {
+  const handle = await window.showDirectoryPicker({ id: 'xcsoar-sync', mode: 'readwrite' });
+  await idb('readwrite', (s) => s.put(handle, 'root'));
+  return handle;
+}
+
+/** Berechtigung prüfen; mit request=true fragt der Browser (nur nach Klick erlaubt). */
+export async function folderPermission(handle, request = false) {
+  const opts = { mode: 'readwrite' };
+  if ((await handle.queryPermission(opts)) === 'granted') return true;
+  return request ? (await handle.requestPermission(opts)) === 'granted' : false;
+}
+
+// ---- Pfade ------------------------------------------------------------------
+
+/** "a/b/c.json" → ["a","b"], "c.json"; lehnt "..", leere und absolute Teile ab. */
+export function splitPath(path) {
+  const parts = String(path).split('/');
+  if (parts.some((p) => !p || p === '.' || p === '..' || p.includes('\\'))) {
+    throw new Error(`Ungültiger Pfad: ${path}`);
+  }
+  return { dirs: parts.slice(0, -1), name: parts[parts.length - 1] };
+}
+
+export class FolderStore {
+  constructor(root) {
+    this.root = root;
+    this.kind = 'folder';
+  }
+
+  get label() {
+    return this.root.name;
+  }
+
+  async #dir(dirs, create) {
+    let d = this.root;
+    for (const part of dirs) d = await d.getDirectoryHandle(part, { create });
+    return d;
+  }
+
+  /** Inhalt als Text, oder null wenn die Datei fehlt. */
+  async readText(path) {
+    const { dirs, name } = splitPath(path);
+    try {
+      const dir = await this.#dir(dirs, false);
+      const file = await (await dir.getFileHandle(name)).getFile();
+      return await file.text();
+    } catch (err) {
+      if (err.name === 'NotFoundError') return null;
+      throw err;
+    }
+  }
+
+  /** Schreibt über eine Temp-Datei des Browsers; erst close() ersetzt das Original. */
+  async writeText(path, text) {
+    const { dirs, name } = splitPath(path);
+    const dir = await this.#dir(dirs, true);
+    const fh = await dir.getFileHandle(name, { create: true });
+    const w = await fh.createWritable();
+    try {
+      await w.write(text);
+      await w.close();
+    } catch (err) {
+      await w.abort().catch(() => {});
+      throw err;
+    }
+    return `${this.root.name}/${path}`;
+  }
+
+  async list(dirPath) {
+    try {
+      const dir = await this.#dir(dirPath ? splitPath(`${dirPath}/x`).dirs : [], false);
+      const names = [];
+      for await (const [name, h] of dir.entries()) if (h.kind === 'file') names.push(name);
+      return names.sort();
+    } catch (err) {
+      if (err.name === 'NotFoundError') return [];
+      throw err;
+    }
+  }
+
+  /** Grobe Plausibilitätsprüfung: sieht der Ordner wie ein XCSoar-Datenordner aus? */
+  async looksLikeXcsoar() {
+    for await (const [name, h] of this.root.entries()) {
+      if (h.kind === 'directory' && ['airspace', 'profiles', 'maps', 'waypoints'].includes(name)) return true;
+      if (h.kind === 'file' && name.endsWith('.prf')) return true;
+    }
+    return false;
+  }
+}
+
+export class BrowserStore {
+  constructor() {
+    this.kind = 'browser';
+    this.label = 'Browser (ohne Ordner)';
+  }
+
+  async readText(path) {
+    return path === PATHS.decisions ? localStorage.getItem(`luftraum-tool:${path}`) : null;
+  }
+
+  async writeText(path, text) {
+    if (path === PATHS.decisions) {
+      localStorage.setItem(`luftraum-tool:${path}`, text);
+      return 'Browserspeicher';
+    }
+    if (path.startsWith(`${PATHS.airspaceDir}/`)) {
+      const { name } = splitPath(path);
+      const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+      const a = Object.assign(document.createElement('a'), { href: url, download: name });
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      return `Download ${name}`;
+    }
+    return null; // Snapshot: nicht speicherbar ohne Ordner
+  }
+
+  async list() {
+    return [];
+  }
+}

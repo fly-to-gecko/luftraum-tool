@@ -2,24 +2,51 @@
 
 Lufträume mehrerer Länder von [openAIP](https://www.openaip.net) laden, auf einer Karte auswählen und bereinigen und als OpenAir-Datei für XCSoar exportieren.
 
-**Stand: Phase 0** (Grundlage). Es gibt den Kern (Abruf, Snapshot, OpenAir-Ausgabe, AIRAC) und ein Probe-Skript. Eine Oberfläche gibt es noch nicht.
+**Stand: Phase 1** – PC-Anwendung im Browser (Chrome/Chromium):
+
+- Länder laden, Karte (OpenTopoMap/OSM), Klick-Info mit Auswahlliste bei Überlappung
+- Entfernen/Wiederherstellen (CTR nur mit Rückfrage), Liste der entfernten Lufträume
+- Hervorheben nach Typ/Klasse, Untergrenze und Name
+- Export als OpenAir in `airspace/` des XCSoar-Ordners
+
+## Benutzung
+
+1. In **Chrome** öffnen (Firefox kann nicht direkt in Ordner schreiben).
+2. „XCSoar-Ordner wählen“ → `~/xcsoar-sync`.
+3. API-Schlüssel eintragen, Länder wählen, „Von openAIP laden“.
+4. Lufträume anklicken und entfernen, dann „OpenAir-Datei schreiben“.
+
+Im Sync-Ordner entstehen:
+
+| Datei | Inhalt |
+|---|---|
+| `luftraum-tool/snapshot-JJJJ-MM-TT.json` | openAIP-Rohdaten (Original) |
+| `luftraum-tool/decisions.json` | deine Löschliste |
+| `airspace/openaip-auswahl.txt` | die XCSoar-Datei (Original minus Löschliste) |
+
+Lokal testen: `python3 -m http.server 8173 --bind 127.0.0.1` im Projektordner, dann http://localhost:8173.
+Entwicklungsmodus ohne Ordner: `http://localhost:8173/?snapshot=data/<snapshot>.json`.
 
 ## Aufbau
 
 ```
+index.html, app/   PC-Oberfläche (Karte, Listen, Ordnerzugriff)
+vendor/   MapLibre GL 6.20 (BSD-3), lokal eingebunden
 core/      reines JavaScript ohne Oberfläche, läuft im Browser, in der Android-WebView und in Node
   openaip.js    Abruf über die openAIP Core API (alle Seiten, Wiederholung bei 429)
   snapshot.js   Rohdaten mehrerer Länder zusammenführen (über die openAIP-ID)
   openair.js    OpenAir v2 für XCSoar (AC/AY, GND/FL/ft MSL/ft AGL, nur DP-Punkte, nur ASCII)
   airac.js      AIRAC-Zyklen offline berechnen
   enums.js      openAIP-Typen und -Klassen
+  categories.js Farben, Hervorhebungs-Filter, Höhenangaben
+  fingerprint.js / decisions.js  Löschliste mit Fingerabdruck
 tools/probe.mjs Phase-0-Test: Länder laden und Datei schreiben
 test/           node --test
 ```
 
 ## API-Schlüssel
 
-Den Schlüssel erzeugst du bei openAIP unter Profil → *API Clients*. Er kommt **nie** ins Repo und nie in den Sync-Ordner.
+Den Schlüssel erzeugst du bei openAIP unter Profil → *API Clients*. Er kommt **nie** ins Repo und nie in den Sync-Ordner. In der Web-App liegt er nur im Browserspeicher; für das Probe-Skript in einer Datei:
 
 ```bash
 mkdir -p ~/.config/luftraum-tool
@@ -27,7 +54,7 @@ nano ~/.config/luftraum-tool/apikey     # nur den Schlüssel einfügen
 chmod 600 ~/.config/luftraum-tool/apikey
 ```
 
-## Probe
+## Probe-Skript (Kommandozeile)
 
 ```bash
 node --test "test/**/*.test.mjs"
