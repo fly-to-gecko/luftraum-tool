@@ -68,15 +68,40 @@ export function polygonLines(geometry) {
   return lines;
 }
 
+/** Bevorzugt den als „primary“ markierten Eintrag, sonst den ersten. */
+function primaryOf(list) {
+  if (!Array.isArray(list) || !list.length) return null;
+  return list.find((x) => x?.primary) ?? list[0];
+}
+
+/**
+ * Zusatzzeilen, die XCSoar 7.45 auswertet (je Luftraum nur EIN Wert):
+ *   AF Frequenz (MHz), AG Stationsname, AX Transpondercode.
+ * '*' leitet in OpenAir einen Kommentar ein und wird daher entfernt.
+ */
+export function radioLines(as) {
+  const lines = [];
+  const f = primaryOf(as.frequencies);
+  if (f && /^\d{3}\.\d{1,3}$/.test(String(f.value))) {
+    lines.push(`AF ${Number(f.value).toFixed(3)}`);
+    const station = toAscii(f.name).replace(/\*/g, '');
+    if (station) lines.push(`AG ${station}`);
+  }
+  const x = primaryOf(as.transponderSettings);
+  if (x && /^[0-7]{4}$/.test(String(x.code))) lines.push(`AX ${x.code}`);
+  return lines;
+}
+
 /** Ein openAIP-Luftraum als OpenAir-Block. */
 export function airspaceBlock(as) {
   return [
     `* openaip:${as._id}`,
     `AC ${classLetter(as.icaoClass)}`,
     `AY ${typeInfo(as.type).ay}`,
-    `AN ${toAscii(as.name) || 'UNBENANNT'}`,
+    `AN ${toAscii(as.name).replace(/\*/g, '') || 'UNBENANNT'}`,
     `AL ${formatLimit(as.lowerLimit)}`,
     `AH ${formatLimit(as.upperLimit)}`,
+    ...radioLines(as),
     ...polygonLines(as.geometry),
   ].join('\n');
 }

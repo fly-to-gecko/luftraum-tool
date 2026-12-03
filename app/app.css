@@ -52,7 +52,7 @@ button.link { border: 0; background: none; padding: 0; color: var(--accent); tex
 .status.error { color: var(--danger); }
 .badge { font-weight: 400; color: var(--muted); }
 
-#banner { margin: 0 16px 10px; padding: 8px 10px; background: var(--warn-bg); border: 1px solid var(--warn-line); border-radius: 6px; font-size: 13px; }
+#banner { white-space: pre-line; margin: 0 16px 10px; padding: 8px 10px; background: var(--warn-bg); border: 1px solid var(--warn-line); border-radius: 6px; font-size: 13px; }
 
 .legend { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 10px; font-size: 12.5px; }
 .legend span { display: flex; gap: 6px; align-items: center; }
@@ -81,3 +81,19 @@ footer { margin-top: auto; padding: 12px 16px; font-size: 12px; color: var(--mut
 .info .tag { display: inline-block; padding: 0 6px; border-radius: 4px; font-size: 12px; background: #eee; margin-left: 4px; }
 .info .tag.removed { background: #fde2e1; color: var(--danger); }
 .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; }
+
+/* Bearbeitungsstände, Länder, Hilfe, Sammelaktionen */
+.selbar { padding: 0 16px 12px; display: flex; flex-direction: column; gap: 6px; }
+.selbar select { font: inherit; padding: 5px 7px; border: 1px solid var(--line); border-radius: 6px; color: var(--text); }
+.between { justify-content: space-between; align-items: center; }
+.buttons.small button { padding: 1px 7px; font-size: 12px; }
+.checks.scroll { max-height: 180px; overflow-y: auto; border: 1px solid var(--line); border-radius: 6px; padding: 6px; }
+.help-btn { width: 22px; height: 22px; padding: 0; border-radius: 50%; font-weight: 600; line-height: 1; }
+.help { background: #f2f6fc; border: 1px solid #cfdcf0; border-radius: 6px; padding: 8px 10px; color: var(--text); font-size: 12.5px; }
+.help ol { margin: 0 0 6px; padding-left: 18px; }
+.help p { margin: 0; color: var(--muted); }
+.bulk { display: flex; flex-direction: column; gap: 4px; padding: 8px; border: 1px dashed var(--line); border-radius: 6px; }
+.pick .more { margin-top: 6px; font-size: 12px; color: var(--muted); }
+.info .sect { margin: 6px 0 2px; font-weight: 600; font-size: 12.5px; }
+.info .remarks { white-space: pre-line; color: var(--muted); font-size: 12px; max-height: 90px; overflow-y: auto; }
+.info td.mono { font-variant-numeric: tabular-nums; }

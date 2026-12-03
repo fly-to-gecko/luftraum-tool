@@ -7,13 +7,17 @@ Lufträume mehrerer Länder von [openAIP](https://www.openaip.net) laden, auf ei
 - Länder laden, Karte (OpenTopoMap/OSM), Klick-Info mit Auswahlliste bei Überlappung
 - Entfernen/Wiederherstellen (CTR nur mit Rückfrage), Liste der entfernten Lufträume
 - Hervorheben nach Typ/Klasse, Untergrenze und Name
+- **Bearbeitungsstände:** mehrere Auswahlen aus denselben Daten, jede mit eigener Löschliste und eigener Datei (z. B. Hauptdatei ohne Sperrgebiete + `sperrgebiete.txt`)
+- Sammelaktionen: Hervorgehobene entfernen / nur Hervorgehobene behalten / zurückholen
+- Details mit Frequenzen, Transpondercode, Aktivierung, Betriebszeit, Bemerkungen; Export schreibt `AF`/`AG`/`AX` für XCSoar
+- Länderauswahl: ganz Europa
 - Export als OpenAir in `airspace/` des XCSoar-Ordners
 
 ## Benutzung
 
 1. In **Chrome** öffnen (Firefox kann nicht direkt in Ordner schreiben).
 2. „XCSoar-Ordner wählen“ → `~/xcsoar-sync`.
-3. API-Schlüssel eintragen, Länder wählen, „Von openAIP laden“.
+3. API-Schlüssel eintragen (Hilfe über „?“), Länder wählen, „Karten von openAIP laden“.
 4. Lufträume anklicken und entfernen, dann „OpenAir-Datei schreiben“.
 
 Im Sync-Ordner entstehen:
@@ -21,8 +25,8 @@ Im Sync-Ordner entstehen:
 | Datei | Inhalt |
 |---|---|
 | `luftraum-tool/snapshot-JJJJ-MM-TT.json` | openAIP-Rohdaten (Original) |
-| `luftraum-tool/decisions.json` | deine Löschliste |
-| `airspace/openaip-auswahl.txt` | die XCSoar-Datei (Original minus Löschliste) |
+| `luftraum-tool/decisions.json` | deine Bearbeitungsstände mit ihren Löschlisten |
+| `airspace/<name>.txt` | je Bearbeitungsstand eine XCSoar-Datei (Original minus Löschliste) |
 
 Lokal testen: `python3 -m http.server 8173 --bind 127.0.0.1` im Projektordner, dann http://localhost:8173.
 Entwicklungsmodus ohne Ordner: `http://localhost:8173/?snapshot=data/<snapshot>.json`.

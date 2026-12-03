@@ -17,6 +17,19 @@
 
     <div id="banner" hidden></div>
 
+    <section class="selbar">
+      <label class="field">Bearbeitungsstand
+        <select id="sel-select"></select>
+      </label>
+      <div class="row buttons">
+        <button id="sel-new" type="button" title="Neuer Stand, in dem alle Lufträume enthalten sind">Neu</button>
+        <button id="sel-copy" type="button" title="Kopie des aktuellen Stands mit seiner Löschliste">Kopieren</button>
+        <button id="sel-rename" type="button">Umbenennen</button>
+        <button id="sel-delete" type="button" class="danger">Löschen</button>
+      </div>
+      <div id="sel-summary" class="status"></div>
+    </section>
+
     <details open>
       <summary>Daten</summary>
       <div class="block">
@@ -31,12 +44,31 @@
         <div class="row"><span class="k">Lufträume</span><span id="snap-count">–</span></div>
       </div>
       <div class="block">
-        <div class="k">Länder</div>
-        <div id="countries" class="checks cols"></div>
-        <label class="field">openAIP-API-Schlüssel
-          <input id="api-key" type="password" autocomplete="off" spellcheck="false" placeholder="nur in diesem Browser gespeichert">
-        </label>
-        <button id="btn-fetch" type="button" class="primary">Von openAIP laden</button>
+        <div class="row between"><span class="k">Länder <span id="country-count" class="badge"></span></span>
+          <span class="row buttons small">
+            <button id="c-std" type="button">Standard</button>
+            <button id="c-all" type="button">Alle</button>
+            <button id="c-none" type="button">Keine</button>
+          </span>
+        </div>
+        <div id="countries" class="checks cols scroll"></div>
+
+        <div class="field">
+          <span class="row between">openAIP-API-Schlüssel
+            <button id="key-help-btn" type="button" class="help-btn" aria-expanded="false" title="Wie komme ich zum Schlüssel?">?</button>
+          </span>
+          <div id="key-help" class="help" hidden>
+            <ol>
+              <li>Auf <a href="https://www.openaip.net" target="_blank" rel="noopener">openaip.net</a> anmelden (kostenloses Konto).</li>
+              <li>Oben rechts auf dein Profil → <b>API Clients</b>.</li>
+              <li>Einen neuen API-Client anfordern (beliebiger Name, z. B. „Luftraum-Tool“).</li>
+              <li>Den angezeigten <b>Client-/API-Schlüssel</b> kopieren und hier einfügen.</li>
+            </ol>
+            <p>Der Schlüssel bleibt nur in diesem Browser gespeichert. Auf der openAIP-Seite „API Clients“ kannst du ihn jederzeit widerrufen.</p>
+          </div>
+          <input id="api-key" type="password" autocomplete="off" spellcheck="false" placeholder="Schlüssel einfügen">
+        </div>
+        <button id="btn-fetch" type="button" class="primary">Karten von openAIP laden</button>
         <div id="fetch-status" class="status"></div>
       </div>
     </details>
@@ -56,7 +88,7 @@
     <details open>
       <summary>Hervorheben <span id="hl-count" class="badge"></span></summary>
       <div class="block">
-        <p class="hint">Filter heben nur hervor – entfernt wird nur, was du anklickst.</p>
+        <p class="hint">Filter heben nur hervor. Beim Anklicken auf der Karte erscheinen dann nur die hervorgehobenen Lufträume.</p>
         <div id="filters" class="checks"></div>
         <label class="field">Untergrenze höchstens (ft, FL × 100)
           <input id="max-lower" type="number" min="0" step="500" placeholder="alle">
@@ -65,7 +97,15 @@
           <input id="name-search" type="search" placeholder="z. B. LSR, Zürich">
         </label>
         <div class="row buttons">
-          <button id="btn-hl-clear" type="button">Zurücksetzen</button>
+          <button id="btn-hl-clear" type="button">Filter zurücksetzen</button>
+        </div>
+        <div id="bulk" class="bulk" hidden>
+          <div class="k">Mit den Hervorgehobenen (im aktuellen Stand):</div>
+          <div class="row buttons">
+            <button id="bulk-remove" type="button" class="danger">Alle entfernen</button>
+            <button id="bulk-keep" type="button" class="danger">Nur diese behalten</button>
+            <button id="bulk-restore" type="button">Alle zurückholen</button>
+          </div>
         </div>
         <ul id="hl-list" class="list"></ul>
       </div>
@@ -81,10 +121,13 @@
     <details open>
       <summary>Export</summary>
       <div class="block">
-        <label class="field">Dateiname im Ordner <code>airspace/</code>
+        <label class="field">Dateiname dieses Stands im Ordner <code>airspace/</code>
           <input id="export-name" type="text" spellcheck="false">
         </label>
-        <button id="btn-export" type="button" class="primary">OpenAir-Datei schreiben</button>
+        <div class="row buttons">
+          <button id="btn-export" type="button" class="primary">Diesen Stand schreiben</button>
+          <button id="btn-export-all" type="button">Alle Stände schreiben</button>
+        </div>
         <div id="export-status" class="status"></div>
       </div>
     </details>

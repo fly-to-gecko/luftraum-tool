@@ -67,6 +67,72 @@ export const HIGHLIGHT_FILTERS = Object.freeze([
   { key: 'tra', label: 'TRA / TSA / MTA', test: (a) => [8, 9, 25, 31].includes(a.type) },
 ]);
 
+/** Alles, was in keine der Kategorien oben fällt (FIR, FIS, CTA ohne Klasse, ATZ …). */
+export const MISC_FILTER = Object.freeze({
+  key: 'misc',
+  label: 'Verschiedenes (sonst nicht erfasst)',
+  test: (a) => !HIGHLIGHT_FILTERS.some((f) => f.test(a)),
+});
+
+export const ALL_HIGHLIGHT_FILTERS = Object.freeze([...HIGHLIGHT_FILTERS, MISC_FILTER]);
+
+const DAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+
+/**
+ * Betriebszeiten kurz. openAIP: dayOfWeek 0 = Montag; 00:00–00:00 = ganztägig.
+ * @returns {string|null} z. B. "H24", "Mo–Fr 06:00–18:00 UTC", null wenn nichts angegeben
+ */
+export function describeHours(hoo) {
+  const list = hoo?.operatingHours ?? [];
+  if (!list.length) return hoo?.remarks || null;
+  const fmt = (o) => {
+    if (o.byNotam) return 'NOTAM';
+    const s = o.sunrise ? 'SR' : o.startTime;
+    const e = o.sunset ? 'SS' : o.endTime;
+    return s === '00:00' && e === '00:00' ? 'ganztägig' : `${s}–${e}`;
+  };
+  const byText = new Map();
+  for (const o of [...list].sort((x, y) => x.dayOfWeek - y.dayOfWeek)) {
+    const t = fmt(o) + (o.publicHolidaysExcluded ? ' (nicht an Feiertagen)' : '');
+    if (!byText.has(t)) byText.set(t, []);
+    byText.get(t).push(o.dayOfWeek);
+  }
+  let text;
+  if (byText.size === 1 && list.length === 7) {
+    const t = [...byText.keys()][0];
+    text = t === 'ganztägig' ? 'H24' : `täglich ${t}`;
+  } else {
+    text = [...byText.entries()].map(([t, days]) => `${dayRanges(days)} ${t}`).join(', ');
+  }
+  // Zeitzone gibt openAIP nicht an – daher bewusst ohne „UTC“.
+  return hoo.remarks ? `${text} – ${hoo.remarks}` : text;
+}
+
+function dayRanges(days) {
+  const out = [];
+  for (let i = 0; i < days.length; i++) {
+    let j = i;
+    while (j + 1 < days.length && days[j + 1] === days[j] + 1) j++;
+    out.push(j - i >= 2 ? `${DAYS[days[i]]}–${DAYS[days[j]]}` : days.slice(i, j + 1).map((d) => DAYS[d]).join(', '));
+    i = j;
+  }
+  return out.join(', ');
+}
+
+/** Aktivierungshinweise als Liste kurzer Texte. */
+export function describeActivation(a) {
+  const t = [];
+  if (a.byNotam) t.push('per NOTAM');
+  if (a.onDemand) t.push('auf Anforderung (on demand)');
+  if (a.onRequest) t.push('auf Anfrage (on request)');
+  if (a.specialAgreement) t.push('Sondervereinbarung');
+  if (a.activeFrom || a.activeUntil) {
+    const d = (s) => (s ? new Date(s).toLocaleDateString('de-DE') : '…');
+    t.push(`gültig ${d(a.activeFrom)} – ${d(a.activeUntil)}`);
+  }
+  return t;
+}
+
 /**
  * Ungefähre Höhe in Fuß für Filter. FL → ×100 (Standardatmosphäre),
  * AGL wird wie MSL gezählt (Geländehöhe unbekannt) – nur für die Auswahl.
@@ -106,7 +172,7 @@ export function describeClass(as) {
  * @returns {Set<number>|null} Indizes der Treffer, oder null wenn kein Filter aktiv
  */
 export function highlightMatches(airspaces, f = {}) {
-  const tests = HIGHLIGHT_FILTERS.filter((h) => f.keys?.includes(h.key)).map((h) => h.test);
+  const tests = ALL_HIGHLIGHT_FILTERS.filter((h) => f.keys?.includes(h.key)).map((h) => h.test);
   const maxLower = Number.isFinite(f.maxLowerFt) ? f.maxLowerFt : null;
   const text = f.text?.trim().toLowerCase() || '';
   if (!tests.length && maxLower === null && !text) return null;

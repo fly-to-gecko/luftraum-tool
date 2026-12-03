@@ -63,6 +63,18 @@ test('Luftraum-Block', () => {
   assert.match(airspaceBlock({ ...ctr, type: 31, icaoClass: 8 }), /AC UNC\nAY TRA\n/);
 });
 
+test('Frequenz, Station und Transponder (AF/AG/AX)', () => {
+  const block = airspaceBlock({
+    ...ctr,
+    frequencies: [{ value: '120.100', unit: 2, name: 'Zürich Info*' }, { value: '135.205', unit: 2, name: 'BERN TWR', primary: true }],
+    transponderSettings: [{ code: '4610', primary: true }],
+  });
+  assert.match(block, /AH 6000ft MSL\nAF 135\.205\nAG BERN TWR\nAX 4610\nDP /);
+  // ohne primary: erster Eintrag; '*' (Kommentarzeichen) entfernt; ungültige Werte entfallen
+  assert.match(airspaceBlock({ ...ctr, frequencies: [{ value: '120.100', name: 'Zürich Info*' }] }), /AF 120\.100\nAG Zurich Info\n/);
+  assert.doesNotMatch(airspaceBlock({ ...ctr, frequencies: [{ value: 'abc' }], transponderSettings: [{ code: '7890' }] }), /AF|AX/);
+});
+
 test('Datei: Kopf und übersprungene Lufträume', () => {
   const broken = { ...ctr, _id: 'kaputt', geometry: null };
   const { text, written, skipped } = writeOpenAir([ctr, broken], {
