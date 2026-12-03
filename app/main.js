@@ -39,6 +39,7 @@ const state = {
   fps: [],              // Fingerabdrücke der Lufträume (gleiche Reihenfolge)
   suggestions: { matches: [], unmatched: [], notLoaded: 0 },
   review: false,        // „Entfernte prüfen“ aktiv
+  hlCountries: new Set(), // Länderfilter beim Hervorheben (leer = alle)
 };
 
 const $ = (id) => document.getElementById(id);
@@ -192,6 +193,38 @@ function renderAll() {
   renderRemoved();
   renderHighlightList();
   renderSuggestions();
+  renderCountryFilter();
+}
+
+/** Aufklappmenü „Länder“ beim Hervorheben: nur Länder, die im Snapshot sind, mit Anzahl. */
+function renderCountryFilter() {
+  const counts = new Map();
+  for (const a of state.airspaces) for (const c of countriesOf(a)) counts.set(c, (counts.get(c) ?? 0) + 1);
+  for (const c of [...state.hlCountries]) if (!counts.has(c)) state.hlCountries.delete(c);
+  const codes = [...counts.keys()].sort((x, y) => countryName(x).localeCompare(countryName(y), 'de'));
+  $('hl-country-list').replaceChildren(...codes.map((c) =>
+    h('label', {}, h('input', {
+      type: 'checkbox', value: c, checked: state.hlCountries.has(c),
+      onchange: (e) => {
+        if (e.target.checked) state.hlCountries.add(c); else state.hlCountries.delete(c);
+        updateCountryButton();
+        applyHighlight();
+      },
+    }), `${countryName(c)} `, h('span', { class: 'meta' }, `(${counts.get(c)})`))));
+  updateCountryButton();
+}
+
+function updateCountryButton() {
+  const sel = [...state.hlCountries].map(countryName).sort((x, y) => x.localeCompare(y, 'de'));
+  const label = !sel.length ? 'alle' : sel.length <= 2 ? sel.join(', ') : `${sel.length} gewählt`;
+  $('hl-country-btn').textContent = `Länder: ${label} ▾`;
+  $('hl-country-btn').classList.toggle('active', sel.length > 0);
+}
+
+function toggleCountryMenu(open) {
+  const menu = $('hl-country-menu');
+  menu.hidden = open === undefined ? !menu.hidden : !open;
+  $('hl-country-btn').setAttribute('aria-expanded', String(!menu.hidden));
 }
 
 function renderSnapshotInfo() {
@@ -662,6 +695,7 @@ function currentFilter() {
   const max = $('max-lower').value.trim();
   return {
     keys: [...document.querySelectorAll('#filters input:checked')].map((i) => i.value),
+    countries: [...state.hlCountries],
     maxLowerFt: max === '' ? null : Number(max),
     text: $('name-search').value,
   };
@@ -691,7 +725,8 @@ function toggleReview() {
   const b = $('btn-review');
   b.setAttribute('aria-pressed', String(state.review));
   b.textContent = state.review ? 'Prüfen beenden' : 'Entfernte prüfen';
-  for (const el of document.querySelectorAll('#filters input, #max-lower, #name-search')) el.disabled = state.review;
+  for (const el of document.querySelectorAll('#filters input, #max-lower, #name-search, #hl-country-btn')) el.disabled = state.review;
+  toggleCountryMenu(false);
   applyHighlight();
 }
 
@@ -814,6 +849,15 @@ function buildControls() {
   $('max-lower').addEventListener('input', debounced);
   $('name-search').addEventListener('input', debounced);
   $('btn-review').addEventListener('click', toggleReview);
+  $('hl-country-btn').addEventListener('click', (e) => { e.stopPropagation(); toggleCountryMenu(); });
+  $('hl-country-menu').addEventListener('click', (e) => e.stopPropagation());
+  document.addEventListener('click', () => toggleCountryMenu(false));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') toggleCountryMenu(false); });
+  $('hl-c-clear').addEventListener('click', () => {
+    state.hlCountries.clear();
+    renderCountryFilter();
+    applyHighlight();
+  });
   $('suggest-accept-safe').addEventListener('click', acceptSafe);
   $('sel-save').addEventListener('click', saveStand);
   $('sel-load').addEventListener('click', () => $('sel-file').click());
@@ -826,6 +870,8 @@ function buildControls() {
     for (const i of document.querySelectorAll('#filters input')) i.checked = false;
     $('max-lower').value = '';
     $('name-search').value = '';
+    state.hlCountries.clear();
+    renderCountryFilter();
     applyHighlight();
   });
   $('bulk-remove').addEventListener('click', () => bulk('remove'));

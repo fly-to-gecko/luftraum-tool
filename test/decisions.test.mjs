@@ -118,6 +118,10 @@ test('Kategorien und Filter', () => {
   assert.deepEqual([...highlightMatches(all, { maxLowerFt: 1000 })], [1]);
   assert.deepEqual([...highlightMatches(all, { keys: ['rdp'], text: 'ed-r' })], [2]);
   assert.deepEqual([...highlightMatches(all, { keys: ['misc'] })], [4]);
+  // Länder schränken ein (UND), auch allein nutzbar; Grenz-Lufträume zählen für beide Länder
+  assert.deepEqual([...highlightMatches(all, { countries: ['DE'] })], [2, 3]);
+  assert.deepEqual([...highlightMatches(all, { keys: ['rdp'], countries: ['DE'] })], [2]);
+  assert.deepEqual([...highlightMatches(all, { keys: ['rdp'], countries: ['DE', 'CH'] })], [1, 2]);
   assert.ok(!MISC_FILTER.test(all[0]));
 });
 

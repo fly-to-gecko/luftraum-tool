@@ -168,17 +168,20 @@ export function describeClass(as) {
 /**
  * Hervorhebung berechnen.
  * @param {object[]} airspaces
- * @param {{ keys?: string[], maxLowerFt?: number|null, text?: string }} f
+ * Typ-Filter sind untereinander ODER-verknüpft; Länder, Höhe und Name schränken zusätzlich ein (UND).
+ * @param {{ keys?: string[], countries?: string[], maxLowerFt?: number|null, text?: string }} f
  * @returns {Set<number>|null} Indizes der Treffer, oder null wenn kein Filter aktiv
  */
 export function highlightMatches(airspaces, f = {}) {
   const tests = ALL_HIGHLIGHT_FILTERS.filter((h) => f.keys?.includes(h.key)).map((h) => h.test);
+  const countries = new Set(f.countries ?? []);
   const maxLower = Number.isFinite(f.maxLowerFt) ? f.maxLowerFt : null;
   const text = f.text?.trim().toLowerCase() || '';
-  if (!tests.length && maxLower === null && !text) return null;
+  if (!tests.length && !countries.size && maxLower === null && !text) return null;
   const hits = new Set();
   airspaces.forEach((a, i) => {
     if (tests.length && !tests.some((t) => t(a))) return;
+    if (countries.size && !countriesOf(a).some((c) => countries.has(c))) return;
     if (maxLower !== null && limitFeet(a.lowerLimit) > maxLower) return;
     if (text && !String(a.name ?? '').toLowerCase().includes(text)) return;
     hits.add(i);

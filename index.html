@@ -95,6 +95,16 @@
       <summary>Hervorheben <span id="hl-count" class="badge"></span></summary>
       <div class="block">
         <p class="hint">Filter heben nur hervor. Beim Anklicken auf der Karte erscheinen dann nur die hervorgehobenen Lufträume.</p>
+        <div class="dropdown">
+          <button id="hl-country-btn" type="button" aria-haspopup="true" aria-expanded="false"
+            title="Nur Lufträume bestimmter Länder hervorheben – auch allein nutzbar, z. B. für ein neu geladenes Land">Länder: alle ▾</button>
+          <div id="hl-country-menu" class="menu" hidden>
+            <div class="row buttons small">
+              <button id="hl-c-clear" type="button">Alle Länder</button>
+            </div>
+            <div id="hl-country-list" class="checks"></div>
+          </div>
+        </div>
         <div id="filters" class="checks"></div>
         <label class="field">Untergrenze höchstens (ft, FL × 100)
           <input id="max-lower" type="number" min="0" step="500" placeholder="alle">

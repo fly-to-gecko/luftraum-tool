@@ -107,3 +107,11 @@ button[aria-pressed="true"] { background: #fde2e1; border-color: var(--danger); 
 
 h1 .version { font-size: 11px; font-weight: 600; vertical-align: middle; margin-left: 6px; padding: 2px 7px;
   border-radius: 10px; background: #fff4d6; color: #7a5b00; border: 1px solid #e0b84a; }
+
+.dropdown { position: relative; }
+.dropdown > button { width: 100%; text-align: left; }
+.dropdown > button.active { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.dropdown .menu { position: absolute; z-index: 10; left: 0; right: 0; top: calc(100% + 4px); background: var(--panel);
+  border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 18px rgba(0,0,0,.15); padding: 8px;
+  max-height: 300px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+.dropdown .menu .meta { color: var(--muted); font-size: 12px; }
