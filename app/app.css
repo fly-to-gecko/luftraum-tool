@@ -124,6 +124,8 @@ h1 .version { font-size: 11px; font-weight: 600; vertical-align: middle; margin-
 .review-hint { color: var(--danger); background: #fde2e1; border-radius: 6px; padding: 6px 8px; }
 
 .maps-hint { background: #e9f7ec; border-color: #8fcb9b; }
+.folder-hint { background: #fff4e0; border-color: #f0b862; }
+.folder-hint button { display: block; }
 .maps-hint button { margin-left: 4px; }
 
 .checks .group-head { margin-top: 6px; color: var(--muted); font-size: 12.5px; font-weight: 600; }

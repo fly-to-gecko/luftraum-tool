@@ -311,11 +311,23 @@ function showMapsHint(result, { quiet = false } = {}) {
 }
 
 async function connectFolder(handle, request) {
+  const hint = $('folder-hint');
   if (!(await folderPermission(handle, request))) {
     $('folder-label').textContent = `${handle.name} (Zugriff nicht erteilt)`;
     $('btn-reconnect').hidden = false;
+    // Chrome nimmt die Ordnerfreigabe nach einem Neustart zurück; ohne sie lassen sich
+    // Snapshot und Bearbeitungsstände nicht lesen – deshalb gut sichtbar oben.
+    hint.hidden = false;
+    hint.replaceChildren(
+      h('b', {}, 'Ordner freigeben: '),
+      `Chrome braucht nach dem Neustart wieder deine Erlaubnis für „${handle.name}“. Erst dann werden Karten und `
+        + 'Bearbeitungsstände von dort gelesen (nichts wird neu heruntergeladen). Tipp: Im Chrome-Dialog '
+        + '„Bei jedem Besuch zulassen“ wählen, dann entfällt das künftig.',
+      h('button', { type: 'button', class: 'primary', onclick: () => connectFolder(handle, true).catch((e) => banner(e.message)) },
+        `„${handle.name}“ freigeben und Daten laden`));
     return;
   }
+  hint.hidden = true;
   await useStore(new FolderStore(handle));
 }
 
