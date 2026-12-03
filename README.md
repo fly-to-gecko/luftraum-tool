@@ -4,7 +4,7 @@ Lufträume mehrerer Länder von [openAIP](https://www.openaip.net) laden, auf ei
 
 **Stand: Beta 0.6** – PC-Anwendung im Browser (Chrome/Chromium). Die Android-App (Phase 3) ist vorerst zurückgestellt.
 
-- Länder laden, Karte (OpenTopoMap/OSM), Klick-Info mit Auswahlliste bei Überlappung
+- Länder laden, Karte (OpenTopoMap, OSM oder Satellit), Klick-Info mit Auswahlliste bei Überlappung
 - Entfernen/Wiederherstellen (CTR nur mit Rückfrage), Liste der entfernten Lufträume
 - Hervorheben nach Typ/Klasse, Untergrenze und Name
 - **Bearbeitungsstände:** mehrere Auswahlen aus denselben Daten, jede mit eigener Löschliste und eigener Datei (z. B. Hauptdatei ohne Sperrgebiete + `sperrgebiete.txt`)

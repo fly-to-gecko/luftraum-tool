@@ -21,6 +21,12 @@ const BASEMAPS = {
     maxzoom: 19,
     attribution: OSM_ATTR,
   },
+  // Esri World Imagery: Luftbilder/Satellit, Kachelreihenfolge z/y/x
+  sat: {
+    tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
+    maxzoom: 18,
+    attribution: 'Satellit © <a href="https://www.esri.com" target="_blank">Esri</a> – Maxar, Earthstar Geographics, GIS User Community',
+  },
 };
 
 const AIP_ATTR = 'Lufträume © <a href="https://www.openaip.net" target="_blank">openAIP</a> (CC BY-NC 4.0)';
