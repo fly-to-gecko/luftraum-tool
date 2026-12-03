@@ -111,9 +111,11 @@ h1 .version { font-size: 11px; font-weight: 600; vertical-align: middle; margin-
 .dropdown { position: relative; }
 .dropdown > button { width: 100%; text-align: left; }
 .dropdown > button.active { border-color: var(--accent); color: var(--accent); font-weight: 600; }
-.dropdown .menu { position: absolute; z-index: 10; left: 0; right: 0; top: calc(100% + 4px); background: var(--panel);
-  border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 18px rgba(0,0,0,.15); padding: 8px;
-  max-height: 300px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+/* Menü klappt in der Seitenleiste auf (schiebt den Rest nach unten) statt darüber zu liegen */
+.dropdown .menu { margin-top: 4px; background: var(--panel);
+  border: 1px solid var(--line); border-radius: 8px; padding: 8px;
+  max-height: 240px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+.dropdown .menu[hidden] { display: none; }
 .dropdown .menu .meta { color: var(--muted); font-size: 12px; }
 
 .update-hint { margin: 0 16px 10px; padding: 8px 10px; background: #e8f1fd; border: 1px solid #9cbdf0; border-radius: 6px; font-size: 13px; }
