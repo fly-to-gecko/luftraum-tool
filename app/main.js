@@ -147,13 +147,15 @@ async function useStore(store) {
 
 // ---- Hinweis auf neue Karten bei openAIP ----------------------------------------
 
-const CHECK_INTERVAL_MS = 60 * 60 * 1000; // automatische Prüfung höchstens 1× pro Stunde
 let checking = false;
+const localDay = (d) => new Date(d).toLocaleDateString('sv-SE'); // JJJJ-MM-TT in Ortszeit
 
 /**
  * Fragt je Land kurz bei openAIP nach (2 kleine Anfragen), ob es seit dem
  * eigenen Datenstand Änderungen gibt. Lädt nichts herunter.
- * auto: beim Start – nutzt ein Ergebnis der letzten Stunde, statt neu zu fragen.
+ * auto: beim Start – höchstens einmal pro Kalendertag; wurde heute schon
+ * geprüft, wird nur das gespeicherte Ergebnis angezeigt.
+ * Knopf „Auf neue Karten prüfen“: fragt immer neu nach und meldet das Ergebnis sichtbar.
  */
 async function checkForNewMaps({ auto = false } = {}) {
   const snap = state.snapshot;
@@ -164,8 +166,8 @@ async function checkForNewMaps({ auto = false } = {}) {
     return;
   }
   const cached = settings.get('remoteCheck', null);
-  if (auto && cached?.snapshotFetchedAt === snap.fetchedAt && Date.now() - Date.parse(cached.checkedAt) < CHECK_INTERVAL_MS) {
-    showMapsHint(cached);
+  if (auto && cached?.snapshotFetchedAt === snap.fetchedAt && localDay(cached.checkedAt) === localDay(Date.now())) {
+    showMapsHint(cached, { quiet: true });
     return;
   }
   checking = true;
@@ -186,7 +188,7 @@ async function checkForNewMaps({ auto = false } = {}) {
     }
     const result = { checkedAt: new Date().toISOString(), snapshotFetchedAt: snap.fetchedAt, changed, failed };
     settings.set('remoteCheck', result);
-    if (state.snapshot === snap) showMapsHint(result);
+    if (state.snapshot === snap) showMapsHint(result, { quiet: auto });
   } catch (err) {
     $('remote-status').textContent = `Prüfung fehlgeschlagen: ${err.message}`;
   } finally {
@@ -195,7 +197,8 @@ async function checkForNewMaps({ auto = false } = {}) {
   }
 }
 
-function showMapsHint(result) {
+/** quiet: „aktuell“ nur in der Statuszeile; sonst (Knopf) auch als sichtbarer Hinweis oben. */
+function showMapsHint(result, { quiet = false } = {}) {
   const time = new Date(result.checkedAt).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
   const day = new Date(result.checkedAt).toLocaleDateString('de-DE');
   const failed = result.failed?.length ? ` (nicht prüfbar: ${result.failed.map(countryName).join(', ')})` : '';
@@ -206,8 +209,11 @@ function showMapsHint(result) {
   const hint = $('maps-hint');
   if (!result.changed.length) {
     $('remote-status').textContent = `aktuell (geprüft ${day} ${time})${failed}`;
-    hint.hidden = !airac;
-    if (airac) hint.replaceChildren(`openAIP meldet keine Änderungen.${airac} openAIP ist community-gepflegt und nicht direkt an das AIP gekoppelt.`);
+    hint.hidden = quiet && !airac;
+    hint.replaceChildren(
+      h('b', {}, 'Deine Karten sind aktuell'), ` – openAIP meldet keine Änderungen (geprüft ${day} ${time}).${failed}`,
+      airac ? `${airac} openAIP ist community-gepflegt und nicht direkt an das AIP gekoppelt.` : '', ' ',
+      h('button', { type: 'button', onclick: () => { hint.hidden = true; } }, 'OK'));
     return;
   }
   const detail = (x) => {
@@ -485,7 +491,7 @@ async function loadMaps(force) {
     const still = (settings.get('remoteCheck', null)?.changed ?? []).filter((x) => !loaded.has(x.country) && snapshot.countries[x.country]);
     const fresh = { checkedAt: new Date().toISOString(), snapshotFetchedAt: snapshot.fetchedAt, changed: still, failed: [] };
     settings.set('remoteCheck', fresh);
-    showMapsHint(fresh);
+    showMapsHint(fresh, { quiet: true });
     const names = (list) => list.map(countryName).join(', ');
     setStatus(status, [
       results.length ? `Neu geladen: ${names([...loaded])}` : '',
@@ -1061,4 +1067,4 @@ async function start() {
 start().catch((err) => banner(`Fehler beim Start: ${err.message}`));
 
 // Für Tests in der Browser-Konsole
-window.__luftraum = { state, map, setSnapshot, loadStand };
+window.__luftraum = { state, map, setSnapshot, loadStand, checkForNewMaps };
