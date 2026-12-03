@@ -851,12 +851,19 @@ function buildControls() {
   $('btn-review').addEventListener('click', toggleReview);
   $('hl-country-btn').addEventListener('click', (e) => { e.stopPropagation(); toggleCountryMenu(); });
   $('hl-country-menu').addEventListener('click', (e) => e.stopPropagation());
+  // Menü klappt von selbst wieder zu, sobald die Maus es verlässt – so deckt es nichts dauerhaft ab
+  let closeTimer = null;
+  const dd = $('hl-country-btn').parentElement;
+  dd.addEventListener('mouseleave', () => { closeTimer = setTimeout(() => toggleCountryMenu(false), 350); });
+  dd.addEventListener('mouseenter', () => clearTimeout(closeTimer));
+  $('hl-c-done').addEventListener('click', () => toggleCountryMenu(false));
   document.addEventListener('click', () => toggleCountryMenu(false));
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') toggleCountryMenu(false); });
   $('hl-c-clear').addEventListener('click', () => {
     state.hlCountries.clear();
     renderCountryFilter();
     applyHighlight();
+    toggleCountryMenu(false);
   });
   $('suggest-accept-safe').addEventListener('click', acceptSafe);
   $('sel-save').addEventListener('click', saveStand);
