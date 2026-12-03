@@ -1173,6 +1173,29 @@ function buildControls() {
 
   $('api-key').value = settings.get('apiKey', '');
   $('api-key').addEventListener('change', () => settings.set('apiKey', $('api-key').value.trim()));
+  // Haftungshinweis: beim ersten Start (und nach inhaltlicher Änderung) bestätigen lassen
+  const DISCLAIMER_VERSION = 1;
+  const disclaimer = $('disclaimer');
+  // Derselbe Text steht auch in der Anleitung
+  document.querySelector('#guide .liability-text').replaceChildren(
+    disclaimer.querySelector('.liability-text ul').cloneNode(true));
+  const showDisclaimer = () => { if (!disclaimer.open) disclaimer.showModal(); };
+  $('btn-disclaimer-ok').addEventListener('click', () => {
+    settings.set('disclaimerAccepted', DISCLAIMER_VERSION);
+    disclaimer.close();
+  });
+  disclaimer.addEventListener('cancel', (e) => {
+    if (settings.get('disclaimerAccepted', 0) < DISCLAIMER_VERSION) e.preventDefault();
+  });
+  disclaimer.addEventListener('close', () => {
+    if (settings.get('disclaimerAccepted', 0) < DISCLAIMER_VERSION) queueMicrotask(showDisclaimer);
+  });
+  disclaimer.addEventListener('click', (e) => {
+    if (e.target === disclaimer && settings.get('disclaimerAccepted', 0) >= DISCLAIMER_VERSION) disclaimer.close();
+  });
+  $('link-disclaimer').addEventListener('click', (e) => { e.preventDefault(); showDisclaimer(); });
+  if (settings.get('disclaimerAccepted', 0) < DISCLAIMER_VERSION) showDisclaimer();
+
   const guide = $('guide');
   $('btn-guide').addEventListener('click', () => guide.showModal());
   guide.addEventListener('click', (e) => {

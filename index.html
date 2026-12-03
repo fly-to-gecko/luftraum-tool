@@ -187,11 +187,42 @@
     </details>
 
     <footer>
+      <div class="footer-warn">Beta · Nutzung auf eigene Gefahr · nicht zur alleinigen Navigation ·
+        <a href="#" id="link-disclaimer">Haftung &amp; Datenschutz</a></div>
       Luftraumdaten: <a href="https://www.openaip.net" target="_blank" rel="noopener">openAIP</a>, CC BY-NC 4.0.
       Community-gepflegt – ersetzt nicht das offizielle AIP.
     </footer>
   </aside>
   <main id="map"></main>
+  <dialog id="disclaimer" aria-labelledby="disclaimer-title">
+    <div class="guide-head">
+      <h2 id="disclaimer-title">Bitte vor der Nutzung lesen</h2>
+    </div>
+    <div class="guide-body">
+      <div class="liability-text">
+        <ul>
+          <li>Das Luftraum-Tool ist ein <b>privates, kostenloses Hilfsmittel im Beta-Stadium</b>.
+            Die Nutzung erfolgt <b>auf eigene Gefahr</b>.</li>
+          <li>Die Daten stammen von <b>openAIP</b>, einer von Freiwilligen gepflegten Sammlung – nicht von der DFS oder
+            einer anderen Behörde. Sie können unvollständig, veraltet oder fehlerhaft sein. Auch beim Umwandeln in
+            OpenAir- und CUP-Dateien können Fehler entstehen oder einzelne Lufträume ausgelassen werden.</li>
+          <li>Die erzeugten Dateien sind <b>nicht zur alleinigen Navigation oder Flugvorbereitung</b> bestimmt.
+            Maßgeblich sind immer die amtlichen Veröffentlichungen: AIP, amtliche ICAO-Karte, NOTAM und aktuelle
+            Aktivierungen (z. B. ED-R, TRA).</li>
+          <li>Wer Lufträume oder Flugplätze entfernt, entscheidet das selbst: <b>Entfernte Lufträume fehlen in XCSoar,
+            es gibt dafür keine Warnung.</b></li>
+          <li>Die Verantwortung für die Flugdurchführung liegt immer beim verantwortlichen Luftfahrzeugführer.</li>
+          <li>Es wird keine Gewähr für Richtigkeit, Vollständigkeit und Aktualität übernommen. Eine Haftung ist
+            ausgeschlossen, soweit gesetzlich zulässig; unberührt bleibt die Haftung für Vorsatz und grobe
+            Fahrlässigkeit sowie für Schäden an Leben, Körper oder Gesundheit.</li>
+        </ul>
+        <p class="guide-note">Hinweise zum Datenschutz stehen in der Anleitung (Abschnitt 8).</p>
+      </div>
+      <div class="disclaimer-actions">
+        <button type="button" id="btn-disclaimer-ok" class="primary">Verstanden – Nutzung auf eigene Gefahr</button>
+      </div>
+    </div>
+  </dialog>
   <dialog id="guide" aria-labelledby="guide-title">
     <div class="guide-head">
       <h2 id="guide-title">Anleitung: Installation und erste Schritte</h2>
@@ -256,8 +287,28 @@
           „… freigeben und Daten laden“ klicken (Tipp: „Bei jedem Besuch zulassen“).</li>
       </ul>
 
-      <p class="guide-note">Keine Gewähr: Maßgeblich sind die amtlichen Veröffentlichungen (AIP, ICAO-Karte, NOTAM).
-        Daten © openAIP, Lizenz CC BY-NC 4.0. Mehr im
+      <h3 id="guide-liability">7. Haftungsausschluss</h3>
+      <div class="liability-text"></div>
+
+      <h3 id="guide-privacy">8. Datenschutz</h3>
+      <ul>
+        <li>Das Tool selbst sammelt keine Daten: kein Konto, kein Tracking, keine Cookies, keine Statistik.
+          API-Schlüssel und Einstellungen bleiben im Browser, alle Dateien im gewählten Ordner auf deinem Rechner.</li>
+        <li>Beim Benutzen baut dein Browser technisch bedingt Verbindungen zu folgenden Diensten auf; dabei erhalten diese
+          deine IP-Adresse und übliche Browserangaben. Es gelten deren Datenschutzerklärungen:
+          <ul>
+            <li><a href="https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">GitHub Pages</a>
+              (GitHub Inc., USA) – liefert das Programm aus,</li>
+            <li><a href="https://www.openaip.net" target="_blank" rel="noopener">openAIP</a> – Luftraum- und Flugplatzdaten, Abruf mit deinem Schlüssel,</li>
+            <li>Kartenkacheln: <a href="https://opentopomap.org/about" target="_blank" rel="noopener">OpenTopoMap</a>,
+              <a href="https://osmfoundation.org/wiki/Privacy_Policy" target="_blank" rel="noopener">OpenStreetMap Foundation</a>
+              und bei „Satellit“ <a href="https://www.esri.com/de-de/privacy/overview" target="_blank" rel="noopener">Esri</a> (USA).</li>
+          </ul></li>
+        <li>Wer das nicht möchte, kann das Programm von GitHub herunterladen und lokal starten (Abschnitt 2);
+          Karten und openAIP-Daten werden aber auch dann aus dem Netz geholt.</li>
+      </ul>
+
+      <p class="guide-note">Daten © openAIP, Lizenz CC BY-NC 4.0. Programm unter MIT-Lizenz. Mehr im
         <a href="https://github.com/fly-to-gecko/luftraum-tool#readme" target="_blank" rel="noopener">README auf GitHub</a>.</p>
     </div>
   </dialog>

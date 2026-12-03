@@ -90,6 +90,27 @@ Das schreibt:
 - einen Snapshot nach `data/` (wird von git ignoriert)
 - `~/xcsoar-sync/airspace/luftraum-probe.txt`; Syncthing bringt die Datei aufs Handy
 
+## Haftungsausschluss
+
+- Das Luftraum-Tool ist ein privates, kostenloses Hilfsmittel im Beta-Stadium. Die Nutzung erfolgt **auf eigene Gefahr**.
+- Die Daten stammen von openAIP (von Freiwilligen gepflegt), nicht von der DFS oder einer anderen Behörde. Sie können
+  unvollständig, veraltet oder fehlerhaft sein; auch beim Umwandeln können Fehler entstehen oder Lufträume ausgelassen werden.
+- Die erzeugten Dateien sind **nicht zur alleinigen Navigation oder Flugvorbereitung** bestimmt. Maßgeblich sind AIP,
+  amtliche ICAO-Karte, NOTAM und aktuelle Aktivierungen.
+- Entfernte Lufträume fehlen in XCSoar – ohne Warnung. Das entscheidet jede Nutzerin und jeder Nutzer selbst.
+- Die Verantwortung für die Flugdurchführung liegt immer beim verantwortlichen Luftfahrzeugführer.
+- Keine Gewähr für Richtigkeit, Vollständigkeit und Aktualität. Haftung ausgeschlossen, soweit gesetzlich zulässig;
+  unberührt bleibt die Haftung für Vorsatz und grobe Fahrlässigkeit sowie für Schäden an Leben, Körper oder Gesundheit.
+
+Das Tool zeigt diesen Hinweis beim ersten Start und lässt ihn bestätigen; die OpenAir-Datei enthält ihn als Kommentar.
+
+## Datenschutz
+
+Das Tool sammelt keine Daten (kein Konto, kein Tracking, keine Cookies). API-Schlüssel und Einstellungen bleiben im
+Browser, alle Dateien im gewählten Ordner. Technisch bedingt erhalten folgende Dienste beim Benutzen die IP-Adresse:
+GitHub Pages (Auslieferung des Programms), openAIP (Datenabruf), OpenTopoMap, OpenStreetMap Foundation und Esri
+(Kartenkacheln). Es gelten deren Datenschutzerklärungen.
+
 ## Daten und Lizenz
 
 - Der Code steht unter der MIT-Lizenz.

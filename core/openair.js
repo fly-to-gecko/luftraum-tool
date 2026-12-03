@@ -136,6 +136,9 @@ export function writeOpenAir(airspaces, meta = {}) {
     '*',
     '* Daten: openAIP (https://www.openaip.net), Lizenz CC BY-NC 4.0.',
     '* openAIP ist community-gepflegt und ersetzt nicht das offizielle AIP.',
+    '* KEINE GEWAEHR - nicht zur alleinigen Navigation. Massgeblich sind AIP,',
+    '* amtliche ICAO-Karte und NOTAM. Nutzung auf eigene Gefahr.',
+    '* Im luftraum-tool entfernte Luftraeume fehlen in dieser Datei.',
     '*',
   ].filter(Boolean);
   const text = header.join('\n') + '\n\n' + blocks.join('\n\n') + '\n';

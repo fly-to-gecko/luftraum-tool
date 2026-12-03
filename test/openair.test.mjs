@@ -89,6 +89,7 @@ test('Datei: Kopf und übersprungene Lufträume', () => {
   assert.match(text, /Erstellt: {3}2026-12-02T10:00:00\.000Z \(AIRAC 2612\)/);
   assert.match(text, /Datenstand: 2026-11-30/);
   assert.match(text, /CC BY-NC 4\.0/);
+  assert.match(text, /KEINE GEWAEHR - nicht zur alleinigen Navigation/);
   assert.match(writeOpenAir([ctr], { version: '0.4.1 (Beta)' }).text, /erzeugt von luftraum-tool 0\.4\.1 \(Beta\)\n/);
   assert.ok(/^[\x0a\x20-\x7e]*$/.test(text), 'nur ASCII');
 });

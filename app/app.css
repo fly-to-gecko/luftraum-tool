@@ -144,3 +144,8 @@ h1 .version { font-size: 11px; font-weight: 600; vertical-align: middle; margin-
 .guide-body pre { margin: 4px 0; padding: 6px 8px; background: #f2f2f0; border-radius: 4px; font-size: 12.5px; overflow-x: auto; }
 .guide-note { margin-top: 14px; color: var(--muted); font-size: 12.5px; }
 .guide-btn { color: #1e4fc4; border-color: #9cbdf0; }
+#disclaimer { width: min(640px, calc(100vw - 32px)); max-height: calc(100vh - 48px); padding: 0; border: 1px solid var(--line); border-radius: 10px; color: var(--text); box-shadow: 0 10px 40px rgba(0,0,0,.25); }
+#disclaimer::backdrop { background: rgba(0,0,0,.45); }
+#disclaimer[open] { display: flex; flex-direction: column; }
+.disclaimer-actions { display: flex; justify-content: flex-end; margin-top: 14px; }
+.footer-warn { margin-bottom: 6px; color: #8a5a00; }
