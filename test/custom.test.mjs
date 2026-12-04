@@ -130,7 +130,7 @@ test('Importe: gleiche Datei ersetzt, Löschen', () => {
 });
 
 test('Wegpunkt-Kategorien und Hinweise (Außenlandefeld-Katalog)', async () => {
-  const { waypointInfo, waypointFacets } = await import('../core/custom.js');
+  const { waypointInfo, waypointFacets, categoryLabel } = await import('../core/custom.js');
   const { highlightAirports } = await import('../core/airports.js');
   const cup = `name,code,country,lat,lon,elev,style,rwdir,rwlen,rwwidth,freq,desc
 "Aichelberg (Kat B 2023)","AICH0794",DE,4840.008N,00831.116E,800m,3,320,350m,0m,,"Vorsicht! Wiese, Leitung(en), Modellflugplatz mit Zaun!"
@@ -148,4 +148,15 @@ test('Wegpunkt-Kategorien und Hinweise (Außenlandefeld-Katalog)', async () => {
   assert.deepEqual([...highlightAirports(items, { cats: ['B'] })], [0]);
   assert.deepEqual([...highlightAirports(items, { cats: ['A'], hints: ['Leitung(en)'] })], [2]);
   assert.deepEqual([...highlightAirports(items, { cats: ['–'] })], [3]);
+  // Kat C und D (streckenflug.at: nur für Notfälle / nicht mehr landbar)
+  const cd = parseCup(`name,code,country,lat,lon,elev,style,rwdir,rwlen,rwwidth,freq,desc
+"Nothang (Kat C 2019)",NOT1,AT,4700.000N,01400.000E,900m,3,,,,,"Vorsicht! Wiese, Nur für Notfälle"
+"Bebaut (Kat D 2024)",BEB1,AT,4701.000N,01401.000E,900m,3,,,,,"Wiese"
+`).items;
+  assert.deepEqual(waypointFacets([...items, ...cd]).categories, [['A', 2], ['B', 1], ['C', 1], ['D', 1], ['–', 1]]);
+  assert.deepEqual([...highlightAirports(cd, { cats: ['C', 'D'] })], [0, 1]);
+  assert.equal(categoryLabel('D'), 'Kat D – nicht mehr landbar');
+  assert.equal(categoryLabel('B'), 'Kat B – Vorsicht!');
+  assert.equal(categoryLabel('X'), 'Kat X');
+  assert.equal(categoryLabel('–'), 'ohne Kategorie');
 });

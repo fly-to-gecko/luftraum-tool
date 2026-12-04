@@ -400,6 +400,15 @@ export const isCustom = (a) => !!a?.custom;
 
 // ---- Merkmale eigener Wegpunkte (z. B. Außenlandefeld-Kataloge) ---------------------
 
+/** Bedeutung der Kategorien im Landewiesen-Katalog von streckenflug.at. */
+export const CATEGORY_MEANING = { A: 'gute Möglichkeit', B: 'Vorsicht!', C: 'nur für Notfälle!', D: 'nicht mehr landbar' };
+
+/** Beschriftung einer Kategorie für die Filterliste. */
+export function categoryLabel(c) {
+  if (c === '–') return 'ohne Kategorie';
+  return CATEGORY_MEANING[c] ? `Kat ${c} – ${CATEGORY_MEANING[c]}` : `Kat ${c}`;
+}
+
 const HINT_SKIP = /^(Breite\s*\d+\s*m|\d+(\.\d+)?\s*(m|ft)?)$/i;
 /** Mehrzahl zusammenfassen, damit „Feld“ und „Felder“ ein Filter sind. */
 const HINT_SAME = { Felder: 'Feld', Wiesen: 'Wiese' };

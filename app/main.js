@@ -19,7 +19,7 @@ import { findMatches } from '../core/match.js';
 import { diffItems, mergeChanges, countChanges, CHANGES_FORMAT } from '../core/diff.js';
 import { writeOpenAir } from '../core/openair.js';
 import {
-  CUSTOM_COUNTRY, emptyCustom, parseCustom, customItems, addImport, removeImport, parseOpenAir, parseCup, waypointFacets,
+  CUSTOM_COUNTRY, emptyCustom, parseCustom, customItems, addImport, removeImport, parseOpenAir, parseCup, waypointFacets, categoryLabel,
 } from '../core/custom.js';
 import { airacCycle, cyclesStartedSince } from '../core/airac.js';
 import { EUROPE, STANDARD_COUNTRIES, countryName } from '../core/countries.js';
@@ -1275,7 +1275,7 @@ function buildFilterUi(k) {
       h('div', { class: 'group-head' }, 'Platzarten (eine davon)'), ...AIRPORT_TYPE_FILTERS.map((f) => box(f, 'type')),
       h('div', { class: 'group-head' }, 'Eigenschaften (alle angehakten)'), ...AIRPORT_PROP_FILTERS.map((f) => box(f, 'prop')),
       categories.length ? h('div', { class: 'group-head' }, 'Eigene Wegpunkte: Kategorie (eine davon)') : null,
-      ...categories.map(([c, n]) => box({ key: c, label: count(c === '–' ? 'ohne Kategorie' : `Kat ${c}`, n) }, 'cat')),
+      ...categories.map(([c, n]) => box({ key: c, label: count(categoryLabel(c), n) }, 'cat')),
       hints.length ? h('div', { class: 'group-head' }, 'Eigene Wegpunkte: Hinweis in der Beschreibung (einer davon)') : null,
       ...hints.map(([x, n]) => box({ key: x, label: count(x, n) }, 'hint')));
     $('legend').replaceChildren(...Object.values(AIRPORT_GROUPS).map((c) =>
