@@ -2,7 +2,7 @@
 // XCSoar WaypointReaderSeeYou.cpp: 12-Spalten-Kopf mit rwwidth,
 // Koordinaten DDMM.mmmN / DDDMM.mmmE, Höhe/Längen mit „m“, UTF-8.
 
-import { cupStyle, mainRunway, primaryFrequency, describeAirportType, describeRunways, describeTowing } from './airports.js';
+import { cupStyle, mainRunway, primaryFrequency, describeAirportType, runwayGroups, describeTowing, otherFrequencies, surfaceName, frequencyType } from './airports.js';
 import { countriesOf } from './snapshot.js';
 
 export const CUP_HEADER = 'name,code,country,lat,lon,elev,style,rwdir,rwlen,rwwidth,freq,desc';
@@ -23,17 +23,27 @@ function q(text) {
   return `"${String(text ?? '').replace(/[\r\n]+/g, ' ').replace(/"/g, "'").trim()}"`;
 }
 
-/** Beschreibung: Art, Pisten, Schlepp, PPR/privat – kurz, damit es in XCSoar lesbar bleibt. */
+const LANDABLE = new Set([2, 3, 4, 5]);
+
+/**
+ * Beschreibung (XCSoar zeigt sie über der Tabelle). Was die Tabelle schon zeigt –
+ * Hauptpiste mit Richtung/Maßen und die Frequenz aus der freq-Spalte – wird nicht
+ * wiederholt. Dafür: genaue Platzart, Belag der Hauptpiste, weitere Pisten, Start-
+ * arten, PPR/privat und die weiteren Frequenzen (ohne Ground u. Ä.).
+ */
 export function cupDescription(a) {
-  const parts = [describeAirportType(a)];
-  const rw = describeRunways(a);
-  if (rw.length) parts.push(rw.join('; '));
+  const landable = LANDABLE.has(cupStyle(a));
+  const main = landable ? mainRunway(a) : null;
+  const surface = main ? surfaceName(main.surface?.mainComposite) : 'unbekannt';
+  const parts = [surface !== 'unbekannt' ? `${describeAirportType(a)}, ${surface}` : describeAirportType(a)];
+  const others = runwayGroups(a).filter((g) => !g.runways.includes(main) && g.runways[0].operations !== 2);
+  if (others.length) parts.push(`${main ? 'weitere ' : ''}${others.length > 1 ? 'Pisten' : 'Piste'} ${others.map((g) => g.text).join('; ')}`);
   const tow = describeTowing(a);
   if (tow.length) parts.push(`Start: ${tow.join(', ')}`);
   if (a.ppr) parts.push('PPR');
   if (a.private) parts.push('privat');
-  const f = primaryFrequency(a);
-  if (f?.name) parts.push(`${f.name} ${f.value}`);
+  const freqs = otherFrequencies(a, landable ? primaryFrequency(a) : null);
+  if (freqs.length) parts.push(freqs.map((f) => `${f.name || frequencyType(f) || 'Frequenz'} ${f.value}`).join(', '));
   return parts.join(' | ');
 }
 

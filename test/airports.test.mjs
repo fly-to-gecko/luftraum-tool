@@ -46,12 +46,35 @@ test('CUP-Zeilen wie XCSoar sie erwartet', () => {
   const line = airportLine(amlikon);
   assert.equal(line.split(',').slice(0, 11).join(','),
     "\"AMLIKON 'R'\",\"LSPA\",CH,4734.100N,00902.800E,403.0m,4,093,700.0m,40.0m,120.130");
-  assert.match(line, /"Segelfluggelände \| 09\/27: 700 × 40 m, Gras \| Start: Winde, F-Schlepp \| AD 120\.130"$/);
+  assert.match(line, /,"Segelfluggelände, Gras \| Start: Winde, F-Schlepp"$/, 'Hauptpiste und Frequenz stehen schon in der Tabelle');
   assert.equal(airportLine(heli), '"Spital",,CH,4700.000N,00800.000E,,1,,,,,"Hubschrauberlandeplatz"');
   const { text, written, skipped } = writeCup([amlikon, heli, { _id: 'x', name: 'kaputt', geometry: null }]);
   assert.ok(text.startsWith(`${CUP_HEADER}\n`));
   assert.equal(written, 2);
   assert.equal(skipped[0].id, 'x');
+});
+
+test('CUP-Beschreibung: keine Doppelungen, weitere Pisten und Frequenzen ohne Ground', () => {
+  const stGallen = {
+    _id: 's1', name: 'ST. GALLEN-ALTENRHEIN', icaoCode: 'LSZR', type: 9, country: 'CH', private: true,
+    geometry: { type: 'Point', coordinates: [9.56, 47.485] }, elevation: { value: 387 },
+    runways: [rw('10', 99, 1455, 30, 0), rw('28', 279, 1455, 30, 0),
+      rw('10', 97, 810, 20, 2, { mainRunway: false }), rw('28', 277, 810, 20, 2, { mainRunway: false })],
+    frequencies: [
+      { value: '119.925', type: 0, name: 'ALPS RADAR' },
+      { value: '135.430', type: 14, name: 'ST. GALLEN TOWER', primary: true },
+      { value: '120.180', type: 8, name: 'GLD' },
+      { value: '121.805', type: 9, name: 'ST. GALLEN GND' },
+      { value: '123.780', type: 15, name: 'ATIS' },
+    ],
+  };
+  assert.deepEqual(describeRunways(stGallen), ['10/28: 1455 × 30 m, Asphalt', '10/28: 810 × 20 m, Gras']);
+  const line = airportLine(stGallen);
+  assert.match(line, /,099,1455\.0m,30\.0m,135\.430,/);
+  assert.match(line, /,"Flughafen\/Flugplatz IFR, Asphalt \| weitere Piste 10\/28: 810 × 20 m, Gras \| privat \| ALPS RADAR 119\.925, GLD 120\.180, ATIS 123\.780"$/);
+  // Nicht landbar (Hubschrauber): keine freq-Spalte, daher alle Frequenzen und Pisten in der Beschreibung
+  const h = { ...heli, runways: [rw('01', 10, 30, 30, 0)], frequencies: [{ value: '123.450', type: 14, name: 'TWR', primary: true }] };
+  assert.match(airportLine(h), /,"Hubschrauberlandeplatz \| Piste 01: 30 × 30 m, Asphalt \| TWR 123\.450"$/);
 });
 
 test('Filter für Flugplätze', () => {

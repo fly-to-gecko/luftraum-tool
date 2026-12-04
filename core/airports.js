@@ -74,29 +74,32 @@ export function longestRunwayM(a) {
   return Math.max(0, ...(a.runways ?? []).map((r) => r.dimension?.length?.value ?? 0));
 }
 
-/** Pisten zusammengefasst: Gegenrichtungen (09 + 27) als eine Zeile. */
-export function describeRunways(a) {
-  const seen = new Set();
-  const out = [];
+/**
+ * Pisten gruppiert: Gegenrichtungen (09 + 27) gleicher Maße und gleichen Belags als ein Eintrag.
+ * @returns {{ runways: object[], text: string }[]}
+ */
+export function runwayGroups(a) {
+  const groups = [];
   for (const r of a.runways ?? []) {
     const len = r.dimension?.length?.value;
     const wid = r.dimension?.width?.value;
-    const key = `${len}|${wid}|${r.surface?.mainComposite}|${Math.round(((r.trueHeading ?? 0) % 180) / 10)}`;
-    const same = out.find((o) => o.key === key && !o.pair);
-    if (same && !seen.has(r.designator)) {
-      same.pair = r.designator;
-      seen.add(r.designator);
-      continue;
-    }
-    seen.add(r.designator);
-    out.push({ key, r, len, wid });
+    const key = `${len}|${wid}|${r.surface?.mainComposite}|${r.operations ?? 0}|${Math.round(((r.trueHeading ?? 0) % 180) / 10)}`;
+    const partner = groups.find((g) => g.key === key && g.runways.length === 1 && g.runways[0].designator !== r.designator);
+    if (partner) partner.runways.push(r);
+    else groups.push({ key, runways: [r], len, wid });
   }
-  return out.map(({ r, len, wid, pair }) => {
-    const des = pair ? `${r.designator}/${pair}` : r.designator;
+  return groups.map(({ runways, len, wid }) => {
+    const r = runways[0];
+    const des = runways.map((x) => x.designator).join('/');
     const dims = len ? `${len}${wid ? ` × ${wid}` : ''} m` : 'Maße unbekannt';
     const state = r.operations === 2 ? ', geschlossen' : r.operations === 1 ? ', vorübergehend geschlossen' : '';
-    return `${des}: ${dims}, ${surfaceName(r.surface?.mainComposite)}${state}`;
+    return { runways, text: `${des}: ${dims}, ${surfaceName(r.surface?.mainComposite)}${state}` };
   });
+}
+
+/** Pisten als Textzeilen (Gegenrichtungen zusammengefasst). */
+export function describeRunways(a) {
+  return runwayGroups(a).map((g) => g.text);
 }
 
 const TOWING = ['Eigenstart', 'Winde', 'F-Schlepp', 'Autoschlepp', 'Gummiseil', 'Schwerkraft'];
@@ -109,6 +112,25 @@ const FREQ_TYPES = ['Approach', 'Vorfeld', 'Arrival', 'Center', 'CTAF', 'Deliver
   'VOLMET', 'AFIS', 'ASOS', 'AWIS', 'Notfall', 'Clearance', 'RCO', 'GCO', 'FSS', 'Klasse C', 'Klasse B', 'VFR Advisory', 'TRSA'];
 export function frequencyType(f) {
   return FREQ_TYPES[f?.type] ?? '';
+}
+
+/** Für Segelflieger ohne Nutzen: Ground, Vorfeld, Delivery, Clearance, Befeuerung. */
+const GROUND_FREQ_TYPES = new Set([9, 1, 5, 26, 20]);
+
+/**
+ * Weitere Frequenzen für die Beschreibung: ohne Rollverkehr/Freigaben, ohne doppelte Werte
+ * und ohne die übergebene (z. B. schon in der freq-Spalte stehende) Frequenz.
+ */
+export function otherFrequencies(a, skip = null) {
+  const seen = new Set(skip ? [String(skip.value)] : []);
+  const out = [];
+  for (const f of a.frequencies ?? []) {
+    const value = String(f?.value ?? '');
+    if (!/^\d{3}\.\d{1,3}$/.test(value) || GROUND_FREQ_TYPES.has(f.type) || seen.has(value)) continue;
+    seen.add(value);
+    out.push(f);
+  }
+  return out;
 }
 
 /** Primäre Frequenz, sonst Turm/Info/Radio/Segelflug, sonst die erste. */
