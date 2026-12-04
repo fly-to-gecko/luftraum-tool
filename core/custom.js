@@ -449,7 +449,7 @@ export const CATEGORY_MEANING = { A: 'gute Möglichkeit', B: 'Vorsicht!', C: 'nu
 
 /** Beschriftung einer Kategorie für die Filterliste. */
 export function categoryLabel(c) {
-  if (c === '–') return 'Sonstige (ohne Kategorie, auch openAIP-Flugplätze)';
+  if (c === '–') return 'Sonstige (ohne Kategorie: Flugplätze, Wendepunkte, Gipfel …)';
   return CATEGORY_MEANING[c] ? `Kat ${c} – ${CATEGORY_MEANING[c]}` : `Kat ${c}`;
 }
 
@@ -482,16 +482,24 @@ export function waypointInfo(a) {
 
 /**
  * Kategorien und häufige Hinweise aller eigenen Wegpunkte (für die Filter-Oberfläche).
- * @returns {{ categories: [string, number][], hints: [string, number][] }} sortiert
+ * @returns {{ categories: [string, number][], styles: [string, number][], hints: [string, number][] }} sortiert
  */
+/** Art eines eigenen Wegpunkts aus der CUP-Stil-Spalte (z. B. „Berggipfel“, „Meldepunkt“). */
+export function waypointStyleName(a) {
+  return CUP_STYLES[a?.custom?.style] ?? 'Wegpunkt';
+}
+
 export function waypointFacets(items, { minCount = 2, maxHints = 16 } = {}) {
   const cats = new Map();
   const hints = new Map();
+  const styles = new Map();
   for (const a of items) {
     if (!a.custom) { // openAIP-Flugplätze zählen zu „Sonstige“
       cats.set('–', (cats.get('–') ?? 0) + 1);
       continue;
     }
+    const st = waypointStyleName(a);
+    styles.set(st, (styles.get(st) ?? 0) + 1);
     const info = waypointInfo(a);
     const c = info.category ?? '–';
     cats.set(c, (cats.get(c) ?? 0) + 1);
@@ -500,6 +508,7 @@ export function waypointFacets(items, { minCount = 2, maxHints = 16 } = {}) {
   const hasCat = [...cats.keys()].some((c) => c !== '–');
   return {
     categories: hasCat ? [...cats].sort(([x], [y]) => (x === '–') - (y === '–') || x.localeCompare(y)) : [],
+    styles: [...styles].sort(([x, n], [y, m]) => m - n || x.localeCompare(y, 'de')),
     hints: [...hints].filter(([, n]) => n >= minCount).sort(([x, n], [y, m]) => m - n || x.localeCompare(y, 'de')).slice(0, maxHints),
   };
 }

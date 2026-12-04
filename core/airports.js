@@ -2,7 +2,7 @@
 // Quelle der Aufzählungen: openAIP Core API, airport-schema.json.
 
 import { countriesOf } from './snapshot.js';
-import { CUP_STYLES as CUP_STYLE_NAMES, waypointInfo } from './custom.js';
+import { CUP_STYLES as CUP_STYLE_NAMES, waypointInfo, waypointStyleName } from './custom.js';
 
 /** openAIP-Platzart → Anzeige und Gruppe. */
 export const AIRPORT_TYPES = Object.freeze({
@@ -184,7 +184,7 @@ export const AIRPORT_PROP_FILTERS = Object.freeze([
 /**
  * @param {object[]} airports
  * @param {{ keys?: string[], props?: string[], countries?: string[], minRunwayM?: number|null, text?: string,
- *   cats?: string[], hints?: string[] }} f  cats: Kategorie eigener Wegpunkte, „–“ = Sonstige (alle ohne Kategorie, auch openAIP); hints: nur eigene
+ *   cats?: string[], hints?: string[] }} f  cats: Kategorie eigener Wegpunkte, „–“ = Sonstige (alle ohne Kategorie, auch openAIP); hints/styles: nur eigene (styles: Art aus der CUP-Stil-Spalte)
  * @returns {Set<number>|null}
  */
 export function highlightAirports(airports, f = {}) {
@@ -195,7 +195,8 @@ export function highlightAirports(airports, f = {}) {
   const text = f.text?.trim().toLowerCase() || '';
   const cats = new Set(f.cats ?? []);
   const hints = new Set(f.hints ?? []);
-  if (!types.length && !props.length && !countries.size && minLen === null && !text && !cats.size && !hints.size) return null;
+  const styles = new Set(f.styles ?? []);
+  if (!styles.size && !types.length && !props.length && !countries.size && minLen === null && !text && !cats.size && !hints.size) return null;
   const hits = new Set();
   airports.forEach((a, i) => {
     if (types.length && !types.some((t) => t(a))) return;
@@ -203,6 +204,7 @@ export function highlightAirports(airports, f = {}) {
     if (countries.size && !countriesOf(a).some((c) => countries.has(c))) return;
     if (minLen !== null && longestRunwayM(a) < minLen) return;
     if (text && !`${a.name ?? ''} ${a.icaoCode ?? ''}`.toLowerCase().includes(text)) return;
+    if (styles.size && (!a.custom || !styles.has(waypointStyleName(a)))) return;
     if (cats.size || hints.size) {
       // „–“ = Sonstige: alles ohne Kategorie, auch openAIP-Flugplätze
       const info = a.custom ? waypointInfo(a) : { category: null, hints: [] };
