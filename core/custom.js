@@ -5,6 +5,7 @@
 // eigene Beschreibungen gehen so nicht verloren.
 
 import { AIRSPACE_TYPES, UNIT, DATUM } from './enums.js';
+import { readZipIndex, entryData } from './zip.js';
 
 export const CUSTOM_FORMAT = 1;
 /** „Land“ eigener Einträge – erscheint im Länderfilter als „Eigene (importiert)“. */
@@ -296,6 +297,8 @@ export const CUP_STYLES = Object.freeze({
 });
 
 const OLD_COLUMNS = ['name', 'code', 'country', 'lat', 'lon', 'elev', 'style', 'rwdir', 'rwlen', 'freq', 'desc'];
+/** Zusatzspalten der CUPX-Variante (SeeYou): userdata, Bilddateien (mehrere mit „;“). */
+const CUPX_FIELDS = ['userdata', 'pics'];
 const CUP_FIELDS = ['name', 'code', 'country', 'lat', 'lon', 'elev', 'style', 'rwdir', 'rwlen', 'rwwidth', 'freq', 'desc'];
 
 function airportFromCup(f) {
@@ -348,6 +351,8 @@ export function parseCup(text, { file = '' } = {}) {
     }
     if (cells[columns.indexOf('lat')]?.toLowerCase() === 'lat') continue; // wiederholte Kopfzeile
     const f = Object.fromEntries(CUP_FIELDS.map((k) => [k, cells[columns.indexOf(k)] ?? '']));
+    // CUPX-Zusatzspalten nur, wenn belegt (die ID hängt nur an den 12 Grundspalten)
+    for (const k of CUPX_FIELDS) if (cells[columns.indexOf(k)] && columns.includes(k)) f[k] = cells[columns.indexOf(k)];
     rows.push({ line: i + 1, f });
   }
   const items = [];
@@ -361,6 +366,42 @@ export function parseCup(text, { file = '' } = {}) {
     }
   });
   return { items, errors };
+}
+
+// ---- CUPX (SeeYou-Wegpunkte mit Bildern) ---------------------------------------------
+
+/** Bilddateinamen eines Wegpunkts (Spalte „pics“). */
+export function picNames(a) {
+  return String(a?.custom?.cup?.pics ?? '').split(';').map((x) => x.trim()).filter(Boolean);
+}
+
+/** Bild im ZIP-Inhaltsverzeichnis suchen (Pics/<name>, Groß-/Kleinschreibung egal). */
+export function findPic(index, name) {
+  const want = String(name).toLowerCase();
+  return index.find((e) => e.name.toLowerCase() === `pics/${want}`)
+    ?? index.find((e) => e.name.toLowerCase().split('/').pop() === want) ?? null;
+}
+
+/** Text einer CUP-Datei: UTF-8, bei ungültigen Zeichen Windows-1252 (ältere SeeYou-Dateien). */
+export function decodeCupText(bytes) {
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    return new TextDecoder('windows-1252').decode(bytes);
+  }
+}
+
+/**
+ * CUPX-Datei lesen: POINTS.CUP auswerten, Bilder nur im Inhaltsverzeichnis merken.
+ * @returns {Promise<{ items: object[], errors: object[], index: object[], pictures: number }>}
+ */
+export async function parseCupx(bytes, { file = '' } = {}) {
+  const index = readZipIndex(bytes);
+  const points = index.find((e) => e.name.toLowerCase().split('/').pop() === 'points.cup')
+    ?? index.find((e) => e.name.toLowerCase().endsWith('.cup'));
+  if (!points) throw new Error('Keine POINTS.CUP in der CUPX-Datei gefunden');
+  const { items, errors } = parseCup(decodeCupText(await entryData(bytes, points)), { file });
+  return { items, errors, index, pictures: index.filter((e) => /^pics\//i.test(e.name)).length };
 }
 
 // ---- Ablage (luftraum-tool/custom.json) ----------------------------------------------
@@ -385,10 +426,13 @@ export function customItems(custom, kind) {
  * Import hinzufügen; eine frühere Datei gleichen Namens und gleicher Art wird ersetzt.
  * @returns {{ custom: object, replaced: object|null }}
  */
-export function addImport(custom, { file, kind, items, now = new Date() }) {
-  const same = (i) => i.kind === kind && i.file.toLowerCase() === file.toLowerCase();
+export function addImport(custom, { file, kind, items, archive = null, now = new Date() }) {
+  // „x.cup“ und „x.cupx“ sind dieselbe Liste (mit/ohne Bilder) → ersetzen sich gegenseitig
+  const base = (f) => f.toLowerCase().replace(/\.cupx?$/, '.cup');
+  const same = (i) => i.kind === kind && base(i.file) === base(file);
   const replaced = custom.imports.find(same) ?? null;
   const entry = { id: replaced?.id ?? `imp-${fnv(`${kind}|${file}|${now.toISOString()}`)}`, file, kind, importedAt: now.toISOString(), items };
+  if (archive) entry.archive = archive; // Pfad der abgelegten CUPX-Datei (Bilder)
   return { custom: { ...custom, imports: [...custom.imports.filter((i) => !same(i)), entry] }, replaced };
 }
 

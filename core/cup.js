@@ -4,8 +4,12 @@
 
 import { cupStyle, mainRunway, primaryFrequency, describeAirportType, runwayGroups, describeTowing, otherFrequencies, surfaceName, frequencyType } from './airports.js';
 import { countriesOf } from './snapshot.js';
+import { writeZip, entryRaw, concatBytes } from './zip.js';
+import { picNames, findPic } from './custom.js';
 
 export const CUP_HEADER = 'name,code,country,lat,lon,elev,style,rwdir,rwlen,rwwidth,freq,desc';
+/** Kopfzeile der POINTS.CUP in einer CUPX-Datei (SeeYou): zwei Zusatzspalten. */
+export const CUPX_HEADER = `${CUP_HEADER},userdata,pics`;
 
 function dm(deg, pos, neg, degWidth) {
   const abs = Math.abs(deg);
@@ -102,4 +106,43 @@ export function writeCup(airports) {
   }
   // CUP kennt keine Kommentarzeilen; die Kopfzeile muss die erste Zeile sein.
   return { text: `${CUP_HEADER}\n${lines.join('\n')}\n`, written: lines.length, skipped };
+}
+
+/**
+ * SeeYou-CUPX: ZIP mit den Bildern (Pics/…) und dahinter ZIP mit POINTS.CUP (wie SeeYou/streckenflug.at).
+ * Die Bilder werden gepackt aus der importierten CUPX übernommen, nur für die enthaltenen Wegpunkte.
+ * @param {object[]} airports
+ * @param {(a: object) => { bytes: Uint8Array, index: object[] } | null} archiveOf  importierte CUPX eines Wegpunkts
+ * @returns {{ bytes: Uint8Array, written: number, pictures: number, missing: number, skipped: object[] }}
+ */
+export function writeCupx(airports, archiveOf = () => null) {
+  const lines = [];
+  const skipped = [];
+  const pics = new Map(); // Name in Pics/ → Eintrag
+  let missing = 0;
+  for (const a of airports) {
+    let line;
+    try {
+      line = airportLine(a);
+    } catch (err) {
+      skipped.push({ id: a._id, name: a.name, error: err.message });
+      continue;
+    }
+    const names = [];
+    const arch = picNames(a).length ? archiveOf(a) : null;
+    for (const n of picNames(a)) {
+      const e = arch && findPic(arch.index, n);
+      if (!e) { missing++; continue; }
+      names.push(n);
+      if (!pics.has(n.toLowerCase())) {
+        pics.set(n.toLowerCase(), { name: `Pics/${n}`, raw: entryRaw(arch.bytes, e), method: e.method, crc: e.crc, size: e.size });
+      }
+    }
+    const userdata = String(a.custom?.cup?.userdata ?? '').replace(/[\r\n]+/g, ' ').replace(/"/g, "'");
+    lines.push(`${line},${userdata ? `"${userdata}"` : ''},${names.length ? `"${names.join(';')}"` : ''}`);
+  }
+  const text = `${CUPX_HEADER}\r\n${lines.join('\r\n')}\r\n`;
+  const points = writeZip([{ name: 'POINTS.CUP', data: new TextEncoder().encode(text) }]);
+  const bytes = pics.size ? concatBytes([writeZip([...pics.values()]), points]) : points;
+  return { bytes, written: lines.length, pictures: pics.size, missing, skipped };
 }

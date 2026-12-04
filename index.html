@@ -190,13 +190,13 @@
     <details id="custom-section">
       <summary>Eigene Lufträume &amp; Wegpunkte <span id="custom-count" class="badge"></span></summary>
       <div class="block">
-        <p class="hint">OpenAir-Dateien (.txt) mit eigenen Lufträumen oder SeeYou-Wegpunkte (.cup), z. B. Außenlandefelder,
-          importieren. Sie erscheinen auf der Karte (Länderfilter „Eigene“) und lassen sich je Bearbeitungsstand entfernen
+        <p class="hint">OpenAir-Dateien (.txt) mit eigenen Lufträumen oder SeeYou-Wegpunkte (.cup oder .cupx mit Bildern), z. B. Außenlandefelder,
+          importieren. Bei .cupx zeigt das Info-Fenster die Bilder; die Datei wird dafür unter luftraum-tool/bilder/ abgelegt. Sie erscheinen auf der Karte (Länderfilter „Eigene“) und lassen sich je Bearbeitungsstand entfernen
           wie openAIP-Einträge. Beim Schreiben wird ihr Originaltext übernommen. Dieselbe Datei erneut importieren ersetzt
           den früheren Stand.</p>
         <div class="row buttons">
-          <button id="custom-import" type="button" title="OpenAir (.txt) für Lufträume oder SeeYou (.cup) für Wegpunkte">Datei importieren …</button>
-          <input id="custom-file" type="file" accept=".txt,.air,.cup,text/plain" multiple hidden>
+          <button id="custom-import" type="button" title="OpenAir (.txt) für Lufträume oder SeeYou (.cup/.cupx) für Wegpunkte">Datei importieren …</button>
+          <input id="custom-file" type="file" accept=".txt,.air,.cup,.cupx,text/plain" multiple hidden>
         </div>
         <ul id="custom-list" class="list"></ul>
         <div id="custom-status" class="status"></div>
@@ -213,6 +213,12 @@
         </div>
         <label class="field">Dateiname dieses Stands
           <input id="export-name" type="text" spellcheck="false">
+        </label>
+        <label class="field" id="export-format-row" hidden>Format
+          <select id="export-format">
+            <option value="cup">CUP – für XCSoar</option>
+            <option value="cupx">CUPX mit Bildern – z. B. LX9000, SeeYou (nicht XCSoar)</option>
+          </select>
         </label>
         <div class="row buttons">
           <button id="btn-export" type="button" class="primary">Diesen Stand schreiben</button>
@@ -315,6 +321,10 @@
           SeeYou-Wegpunkte (.cup). Beim Import wählst du, in welche Stände sie kommen; danach lassen sie sich wie
           openAIP-Einträge entfernen. Bei Außenlandefeld-Listen filterst du unter Hervorheben nach Kategorie (Kat A bis D, z. B. aus dem Landewiesen-Katalog von streckenflug.at)
           Die Beschreibung (z. B. „Leitung(en)“) bleibt beim Wegpunkt erhalten. Für eigene Daten bist du selbst verantwortlich.</li>
+        <li><b>CUPX mit Bildern:</b> Importierst du die .cupx-Variante (z. B. von streckenflug.at), zeigt das Info-Fenster
+          die Luftbilder; Klick vergrößert. Unter Export → Format kann ein Flugplatz-Stand statt CUP auch CUPX schreiben,
+          mit den Bildern der enthaltenen Wegpunkte, z. B. für LX9000 oder SeeYou. XCSoar liest kein CUPX – für XCSoar
+          einen Stand mit CUP verwenden, für CUPX einen Zielordner außerhalb (z. B. USB-Stick) wählen.</li>
       </ul>
 
       <h3>5. Für XCSoar schreiben</h3>

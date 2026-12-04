@@ -35,9 +35,12 @@ export function normalizeDir(dir) {
   return parts.join('/');
 }
 
+/** Erlaubte Endungen je Art; Flugplätze auch als CUPX (mit Bildern, z. B. für LX9000/SeeYou). */
+export const KIND_EXTS = Object.freeze({ airspace: ['txt'], airport: ['cup', 'cupx'] });
+
 export function isValidExportName(name, kind = 'airspace') {
-  const ext = KIND_EXT[kind] ?? 'txt';
-  return /^[\w.\- ]+$/.test(String(name ?? '').trim()) && String(name).trim().toLowerCase().endsWith(`.${ext}`);
+  const n = String(name ?? '').trim().toLowerCase();
+  return /^[\w.\- ]+$/.test(n) && (KIND_EXTS[kind] ?? ['txt']).some((e) => n.endsWith(`.${e}`));
 }
 
 /** Dateiname aus einem Anzeigenamen, z. B. "Sperrgebiete CH" → "sperrgebiete-ch.txt" */
@@ -130,7 +133,7 @@ function replaceSelection(decisions, sel, now) {
 
 function checkExportName(decisions, exportName, exceptId, kind = 'airspace') {
   if (!isValidExportName(exportName, kind)) {
-    throw new Error(`Dateiname muss auf .${KIND_EXT[kind]} enden und darf keine Ordner enthalten.`);
+    throw new Error(`Dateiname muss auf ${(KIND_EXTS[kind] ?? ['txt']).map((e) => `.${e}`).join(' oder ')} enden und darf keine Ordner enthalten.`);
   }
   const clash = decisions.selections.find((s) => s.id !== exceptId && s.exportName.toLowerCase() === exportName.trim().toLowerCase());
   if (clash) throw new Error(`„${exportName}“ wird schon von „${clash.name}“ verwendet.`);

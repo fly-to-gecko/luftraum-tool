@@ -9,7 +9,8 @@ import {
 } from './storage.js';
 import { fetchCountryAirspaces, fetchCountryAirports, checkCountry, OpenAipError } from '../core/openaip.js';
 import { mergeSnapshot, countryFetchedAt, countriesOf, hasAirports } from '../core/snapshot.js';
-import { writeCup } from '../core/cup.js';
+import { writeCup, writeCupx } from '../core/cup.js';
+import { readZipIndex, entryData } from '../core/zip.js';
 import {
   AIRPORT_GROUPS, AIRPORT_TYPE_FILTERS, AIRPORT_PROP_FILTERS, airportGroup, describeAirportType, describeRunways,
   describeTowing, frequencyType, highlightAirports,
@@ -19,7 +20,7 @@ import { findMatches } from '../core/match.js';
 import { diffItems, mergeChanges, countChanges, CHANGES_FORMAT } from '../core/diff.js';
 import { writeOpenAir } from '../core/openair.js';
 import {
-  CUSTOM_COUNTRY, emptyCustom, parseCustom, customItems, addImport, removeImport, parseOpenAir, parseCup, waypointFacets, categoryLabel,
+  CUSTOM_COUNTRY, emptyCustom, parseCustom, customItems, addImport, removeImport, parseOpenAir, parseCup, parseCupx, picNames, findPic, waypointFacets, categoryLabel,
 } from '../core/custom.js';
 import { airacCycle, cyclesStartedSince } from '../core/airac.js';
 import { EUROPE, STANDARD_COUNTRIES, countryName } from '../core/countries.js';
@@ -59,6 +60,7 @@ const state = {
   changes: null,        // Änderungen seit dem vorigen Datenstand (luftraum-tool/changes.json)
   changeHl: null,       // 'added' | 'changed' | null – nur diese hervorheben
   custom: emptyCustom(), // eigene importierte Lufträume/Wegpunkte (luftraum-tool/custom.json)
+  archives: new Map(), // abgelegte CUPX-Dateien: Pfad → { bytes, index } (Bilder)
 };
 
 const $ = (id) => document.getElementById(id);
@@ -155,6 +157,7 @@ try {
 
 async function useStore(store) {
   state.store = store;
+  state.archives.clear();
   $('folder-label').textContent = store.label;
   $('btn-reconnect').hidden = true;
   const warnings = [];
@@ -474,6 +477,8 @@ function renderSelectionBar() {
     ? `${list.length - removedHere} von ${list.length} ${K().many}n enthalten, ${removedHere} entfernt.`
     : '';
   if (document.activeElement !== $('export-name')) $('export-name').value = sel.exportName;
+  $('export-format-row').hidden = kindOf(sel) !== 'airport';
+  $('export-format').value = /\.cupx$/i.test(sel.exportName) ? 'cupx' : 'cup';
   const ext = state.extDirs.get(sel.id);
   $('export-dir').textContent = ext
     ? `${ext.name} (außerhalb des XCSoar-Ordners, nur in diesem Browser gemerkt)`
@@ -575,6 +580,23 @@ async function resetExportDir() {
   tryDecisions(() => updateSelectionMeta(state.decisions, sel.id, { exportDir: null }));
   renderSelectionBar();
   setStatus($('export-status'), `Zielordner: ${targetPath(activeSel())} (Standard)`);
+}
+
+/** Format CUP/CUPX: tauscht die Endung des Dateinamens. */
+function changeExportFormat() {
+  const sel = activeSel();
+  const ext = $('export-format').value;
+  const name = sel.exportName.replace(/\.cupx?$/i, '') + `.${ext}`;
+  try {
+    setDecisions(updateSelectionMeta(state.decisions, sel.id, { exportName: name }));
+    setStatus($('export-status'), ext === 'cupx'
+      ? 'CUPX enthält die Bilder der importierten CUPX-Wegpunkte (z. B. für LX9000 oder SeeYou). XCSoar kann CUPX nicht lesen – '
+        + 'für XCSoar einen eigenen Stand mit CUP behalten; für CUPX am besten einen Zielordner außerhalb wählen.'
+      : '');
+  } catch (err) {
+    setStatus($('export-status'), err.message, true);
+  }
+  renderSelectionBar();
 }
 
 function changeExportName() {
@@ -967,14 +989,30 @@ async function importCustom(file) {
   const status = $('custom-status');
   if (!state.store) return setStatus(status, 'Bitte zuerst den XCSoar-Ordner wählen.', true);
   if (!state.snapshot) return setStatus(status, 'Bitte zuerst Karten von openAIP laden.', true);
-  const k = /\.cup$/i.test(file.name) ? 'airport' : 'airspace';
-  const { items: parsed, errors } = (k === 'airport' ? parseCup : parseOpenAir)(await file.text(), { file: file.name });
+  const cupx = /\.cupx$/i.test(file.name);
+  const k = /\.cupx?$/i.test(file.name) ? 'airport' : 'airspace';
+  let bytes = null;
+  let pictures = 0;
+  let parsed;
+  let errors;
+  if (cupx) {
+    bytes = new Uint8Array(await file.arrayBuffer());
+    try {
+      ({ items: parsed, errors, pictures } = await parseCupx(bytes, { file: file.name }));
+    } catch (err) {
+      return setStatus(status, `„${file.name}“: ${err.message}`, true);
+    }
+  } else {
+    ({ items: parsed, errors } = (k === 'airport' ? parseCup : parseOpenAir)(await file.text(), { file: file.name }));
+  }
   if (!parsed.length) {
     return setStatus(status, `In „${file.name}“ nichts gefunden${errors.length ? ` (${errors.length} fehlerhaft: ${errors.slice(0, 3).map((e) => `${e.name}: ${e.error}`).join('; ')})` : ''}. `
-      + 'Erwartet: OpenAir (.txt) oder SeeYou-Wegpunkte (.cup).', true);
+      + 'Erwartet: OpenAir (.txt) oder SeeYou-Wegpunkte (.cup, .cupx).', true);
   }
   const before = new Set(customItems(state.custom, k).map((a) => a._id));
-  const { custom, replaced } = addImport(state.custom, { file: file.name, kind: k, items: parsed });
+  // CUPX: Originaldatei (mit Bildern) im Tool-Ordner ablegen; Bilder werden daraus gelesen
+  const archive = cupx ? `${PATHS.pictures}/${file.name.replace(/[^\w.\- ]+/g, '_')}` : null;
+  const { custom, replaced } = addImport(state.custom, { file: file.name, kind: k, items: parsed, archive });
   const fresh = parsed.filter((a) => !before.has(a._id));
   const stands = fresh.length ? await askStands(k, fresh.length, file.name) : new Set();
   if (!stands) return setStatus(status, 'Import abgebrochen.');
@@ -987,13 +1025,21 @@ async function importCustom(file) {
     if (gone.length) d = restoreAirspaces(d, s.id, gone);
     if (fresh.length && !stands.has(s.id)) d = removeAirspaces(d, s.id, fresh, { reason: 'eigener Import' });
   }
+  if (archive) {
+    await state.store.writeBytes(archive, bytes);
+    state.archives.set(archive, { bytes, index: readZipIndex(bytes) });
+  }
+  if (replaced?.archive && replaced.archive !== archive) {
+    await state.store.remove(replaced.archive);
+    state.archives.delete(replaced.archive);
+  }
   state.custom = custom;
   await saveCustom();
   setDecisions(d);
   await setSnapshot(state.snapshot);
   const same = parsed.length - fresh.length;
   setStatus(status, [
-    `„${file.name}“: ${ownCount(k, parsed.length)} importiert`
+    `„${file.name}“: ${ownCount(k, parsed.length)}${cupx ? ` mit ${pictures} Bildern` : ''} importiert`
       + (replaced ? ` (ersetzt den früheren Import; ${same} unverändert, ${fresh.length} neu, ${gone.length} weggefallen)` : '') + '.',
     errors.length ? `${errors.length} übersprungen: ${errors.slice(0, 5).map((e) => `${e.name} (Zeile ${e.line}: ${e.error})`).join('; ')}${errors.length > 5 ? ' …' : ''}` : '',
     kind() === k ? '' : `Zum Ansehen oben einen ${k === 'airport' ? 'Flugplatz' : 'Luftraum'}-Stand wählen (Wegpunkte erscheinen bei den Flugplätzen).`,
@@ -1008,6 +1054,10 @@ async function deleteImport(imp) {
   let d = state.decisions;
   for (const s of d.selections) d = restoreAirspaces(d, s.id, ids);
   state.custom = removeImport(state.custom, imp.id);
+  if (imp.archive) {
+    await state.store?.remove(imp.archive);
+    state.archives.delete(imp.archive);
+  }
   await saveCustom();
   setDecisions(d);
   await setSnapshot(state.snapshot);
@@ -1020,8 +1070,64 @@ function renderCustom() {
   $('custom-list').replaceChildren(...[...list].sort((a, b) => a.kind.localeCompare(b.kind) || a.file.localeCompare(b.file, 'de')).map((imp) =>
     h('li', {},
       h('span', { class: 'name', title: `importiert ${fmtDate(imp.importedAt)}` }, imp.file),
-      h('span', { class: 'meta' }, ownCount(imp.kind, imp.items.length)),
+      h('span', { class: 'meta' }, ownCount(imp.kind, imp.items.length) + (imp.archive ? ' + Bilder' : '')),
       h('button', { type: 'button', class: 'danger', title: 'Import löschen', onclick: () => deleteImport(imp).catch((e) => setStatus($('custom-status'), e.message, true)) }, 'Löschen'))));
+}
+
+// ---- Bilder aus importierten CUPX-Dateien ---------------------------------------
+
+/** Import, aus dem ein eigener Wegpunkt stammt. */
+function importOf(a) {
+  const f = a.custom?.file?.toLowerCase();
+  return state.custom.imports.find((i) => i.kind === 'airport' && i.file.toLowerCase() === f) ?? null;
+}
+
+/** Abgelegte CUPX eines Wegpunkts laden (einmal je Datei, dann im Speicher). */
+async function loadArchive(a) {
+  const path = importOf(a)?.archive;
+  if (!path) return null;
+  if (!state.archives.has(path)) {
+    const file = await state.store?.readFile(path);
+    if (!file) return null;
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    state.archives.set(path, { bytes, index: readZipIndex(bytes) });
+  }
+  return state.archives.get(path);
+}
+
+const picUrls = new Map(); // "Pfad|Bild" → Blob-URL (bleibt für die Sitzung)
+
+/** Bilder eines Wegpunkts ins Info-Fenster nachladen. */
+async function showPictures(a, box) {
+  const names = picNames(a);
+  if (!names.length) return;
+  box.textContent = names.length > 1 ? `${names.length} Bilder werden geladen …` : 'Bild wird geladen …';
+  try {
+    const arch = await loadArchive(a);
+    if (!arch) {
+      box.textContent = 'Bilder nicht gefunden – CUPX-Datei neu importieren.';
+      return;
+    }
+    const imgs = [];
+    for (const n of names) {
+      const e = findPic(arch.index, n);
+      if (!e) continue;
+      const key = `${importOf(a).archive}|${n}`;
+      if (!picUrls.has(key)) picUrls.set(key, URL.createObjectURL(new Blob([await entryData(arch.bytes, e)], { type: 'image/jpeg' })));
+      const url = picUrls.get(key);
+      imgs.push(h('img', { src: url, alt: n, title: 'Anklicken für große Ansicht', onclick: () => showPictureLarge(url, a.name) }));
+    }
+    box.replaceChildren(...imgs);
+  } catch (err) {
+    box.textContent = `Bilder konnten nicht geladen werden: ${err.message}`;
+  }
+}
+
+function showPictureLarge(url, title) {
+  const dlg = h('dialog', { class: 'picture-dialog', onclick: () => dlg.close(), onclose: () => dlg.remove() },
+    h('img', { src: url, alt: title }), h('div', { class: 'meta' }, `${title} – Klick schließt`));
+  document.body.append(dlg);
+  dlg.showModal();
 }
 
 // ---- Klick-Info ----------------------------------------------------------------
@@ -1140,11 +1246,13 @@ function showInfo(index, lngLat, others = null) {
   const a = items()[index];
   const removed = state.removed.has(a._id);
   const rows = kind() === 'airport' ? airportRows(a) : detailRows(a);
+  const pics = picNames(a).length ? h('div', { class: 'pictures' }) : null;
   const el = h('div', { class: 'info' },
     h('h3', {}, swatch(a), a.name, K().isProtected(a) ? h('span', { class: 'tag' }, 'geschützt') : null,
       removed ? h('span', { class: 'tag removed' }, 'entfernt') : null),
     h('table', {}, rows.map(([k, v, cls]) => h('tr', {}, h('td', {}, k), h('td', { class: cls }, v)))),
     a.remarks ? h('div', { class: 'remarks' }, a.remarks) : null,
+    pics,
     h('div', { class: 'actions' },
       removed
         ? h('button', { type: 'button', onclick: () => restore(index, lngLat) }, 'Wiederherstellen')
@@ -1154,6 +1262,7 @@ function showInfo(index, lngLat, others = null) {
       `Alle ${others.length} ${K().many} an dieser Stelle zeigen`) : null);
   map.popup(lngLat, el);
   map.select(index);
+  if (pics) showPictures(a, pics);
 }
 
 // ---- Entfernen / Wiederherstellen ------------------------------------------------
@@ -1384,13 +1493,23 @@ async function exportSelection(sel) {
   const path = dir ? `${dir}/${sel.exportName}` : sel.exportName;
   const key = ext ? `[${ext.name}]/${sel.exportName}` : path; // für „stammt von diesem Tool“
   const written_ = new Set(settings.get('writtenFiles', []));
-  const existing = await store.readText(path);
+  const existing = /\.cupx$/i.test(path) ? ((await store.readFile?.(path)) ? '' : null) : await store.readText(path);
   // OpenAir trägt eine Herkunftszeile; CUP kennt keine Kommentare → gemerkte eigene Dateien
   const ours = existing !== null && (existing.includes('erzeugt von luftraum-tool') || written_.has(key));
   if (existing !== null && !ours
       && !confirm(`${targetPath(sel)} existiert schon und stammt nicht von diesem Tool.\n\nÜberschreiben?`)) return null;
 
   const { kept, removed } = applySelection(itemsOf(k), sel);
+  if (k === 'airport' && /\.cupx$/i.test(sel.exportName)) {
+    for (const a of kept) if (picNames(a).length) await loadArchive(a);
+    const r = writeCupx(kept, (a) => state.archives.get(importOf(a)?.archive) ?? null);
+    const whereX = await store.writeBytes(path, r.bytes);
+    written_.add(key);
+    settings.set('writtenFiles', [...written_]);
+    return `„${sel.name}“: ${r.written} ${KIND[k].many} mit ${r.pictures} Bildern → ${whereX}`
+      + (r.missing ? `\n   ${r.missing} Bilder nicht gefunden (CUPX neu importieren)` : '')
+      + (r.skipped.length ? `\n   ${r.skipped.length} übersprungen: ${r.skipped.map((s) => s.name).join(', ')}` : '');
+  }
   const { text, written, skipped } = k === 'airport' ? writeCup(kept) : writeOpenAir(kept, {
     dataDate: state.snapshot.dataDate,
     fetchedAt: state.snapshot.fetchedAt,
@@ -1416,7 +1535,7 @@ async function exportOpenAir(all) {
       lines.push((await exportSelection(sel)) ?? `„${sel.name}“: übersprungen`);
     }
     for (const k of ['airspace', 'airport']) {
-      const names = (all ? state.decisions.selections : [activeSel()]).filter((s) => kindOf(s) === k).map((s) => `„${s.exportName}“`);
+      const names = (all ? state.decisions.selections : [activeSel()]).filter((s) => kindOf(s) === k && !/\.cupx$/i.test(s.exportName)).map((s) => `„${s.exportName}“`);
       if (names.length) lines.push(`In XCSoar einmalig unter ${KIND[k].xcsoar} ${names.join(', ')} eintragen.`);
     }
     setStatus(status, lines.join('\n'));
@@ -1520,6 +1639,7 @@ function buildControls() {
   $('suggest-accept-safe').addEventListener('click', acceptSafe);
   $('sel-save').addEventListener('click', saveStand);
   $('sel-load').addEventListener('click', () => $('sel-file').click());
+  $('export-format').addEventListener('change', changeExportFormat);
   $('custom-import').addEventListener('click', () => $('custom-file').click());
   $('custom-file').addEventListener('change', async (e) => {
     const files = [...e.target.files];

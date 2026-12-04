@@ -9,6 +9,7 @@ export const PATHS = Object.freeze({
   decisions: 'luftraum-tool/decisions.json',
   changes: 'luftraum-tool/changes.json',
   custom: 'luftraum-tool/custom.json',
+  pictures: 'luftraum-tool/bilder', // importierte CUPX-Dateien (Wegpunkt-Bilder)
   airspaceDir: 'airspace',
   waypointDir: 'waypoints',
 });
@@ -141,6 +142,22 @@ export class FolderStore {
     return `${this.root.name}/${path}`;
   }
 
+  /** Datei als File (Binärdaten, z. B. CUPX), oder null wenn sie fehlt. */
+  async readFile(path) {
+    const { dirs, name } = splitPath(path);
+    try {
+      return await (await (await this.#dir(dirs, false)).getFileHandle(name)).getFile();
+    } catch (err) {
+      if (err.name === 'NotFoundError') return null;
+      throw err;
+    }
+  }
+
+  /** Binärdaten schreiben (Uint8Array). */
+  async writeBytes(path, bytes) {
+    return this.writeText(path, bytes);
+  }
+
   async remove(path) {
     const { dirs, name } = splitPath(path);
     try {
@@ -198,6 +215,23 @@ export class BrowserStore {
       return `Download ${name}`;
     }
     return null; // Snapshot: nicht speicherbar ohne Ordner
+  }
+
+  async readFile() {
+    return null;
+  }
+
+  /** Ohne Ordner: Exportdateien als Download, sonst nichts (Bilder nur im Arbeitsspeicher). */
+  async writeBytes(path, bytes) {
+    if (!path.startsWith(`${PATHS.waypointDir}/`) && path.includes('/')) return null;
+    const { name } = splitPath(path);
+    const url = URL.createObjectURL(new Blob([bytes], { type: 'application/zip' }));
+    const a = Object.assign(document.createElement('a'), { href: url, download: name });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    return `Download ${name}`;
   }
 
   async list() {
