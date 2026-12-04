@@ -8,6 +8,7 @@ export const PATHS = Object.freeze({
   toolDir: 'luftraum-tool',
   decisions: 'luftraum-tool/decisions.json',
   changes: 'luftraum-tool/changes.json',
+  custom: 'luftraum-tool/custom.json',
   airspaceDir: 'airspace',
   waypointDir: 'waypoints',
 });

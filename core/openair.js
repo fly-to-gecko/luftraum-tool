@@ -92,8 +92,11 @@ export function radioLines(as) {
   return lines;
 }
 
-/** Ein openAIP-Luftraum als OpenAir-Block. */
+/** Ein openAIP-Luftraum als OpenAir-Block; eigene (importierte) im Originaltext. */
 export function airspaceBlock(as) {
+  if (as.custom?.openair) {
+    return [`* eigene Datei: ${toAscii(as.custom.file)}`, ...as.custom.openair.map(toAscii)].join('\n');
+  }
   return [
     `* openaip:${as._id}`,
     `AC ${classLetter(as.icaoClass)}`,
@@ -117,6 +120,7 @@ export function writeOpenAir(airspaces, meta = {}) {
   const createdAt = meta.createdAt ?? new Date();
   const blocks = [];
   const skipped = [];
+  const own = airspaces.filter((a) => a.custom).length;
   for (const as of airspaces) {
     try {
       blocks.push(airspaceBlock(as));
@@ -133,6 +137,7 @@ export function writeOpenAir(airspaces, meta = {}) {
     meta.countries?.length && `* Laender:    ${meta.countries.join(', ')}`,
     `* Luftraeume: ${blocks.length}`,
     meta.note && `* ${toAscii(meta.note)}`,
+    own && `* Davon ${own} eigene Luftraeume aus importierten Dateien (Original uebernommen).`,
     '*',
     '* Daten: openAIP (https://www.openaip.net), Lizenz CC BY-NC 4.0.',
     '* openAIP ist community-gepflegt und ersetzt nicht das offizielle AIP.',

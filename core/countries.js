@@ -19,5 +19,6 @@ export const EUROPE = Object.freeze([
 export const STANDARD_COUNTRIES = Object.freeze(EUROPE.filter((c) => c.standard).map((c) => c.code));
 
 export function countryName(code) {
+  if (code === 'EIGEN') return 'Eigene (importiert)';
   return EUROPE.find((c) => c.code === code)?.name ?? code;
 }

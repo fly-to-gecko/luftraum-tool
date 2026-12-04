@@ -187,6 +187,22 @@
       </div>
     </details>
 
+    <details id="custom-section">
+      <summary>Eigene Lufträume &amp; Wegpunkte <span id="custom-count" class="badge"></span></summary>
+      <div class="block">
+        <p class="hint">OpenAir-Dateien (.txt) mit eigenen Lufträumen oder SeeYou-Wegpunkte (.cup), z. B. Außenlandefelder,
+          importieren. Sie erscheinen auf der Karte (Länderfilter „Eigene“) und lassen sich je Bearbeitungsstand entfernen
+          wie openAIP-Einträge. Beim Schreiben wird ihr Originaltext übernommen. Dieselbe Datei erneut importieren ersetzt
+          den früheren Stand.</p>
+        <div class="row buttons">
+          <button id="custom-import" type="button" title="OpenAir (.txt) für Lufträume oder SeeYou (.cup) für Wegpunkte">Datei importieren …</button>
+          <input id="custom-file" type="file" accept=".txt,.air,.cup,text/plain" multiple hidden>
+        </div>
+        <ul id="custom-list" class="list"></ul>
+        <div id="custom-status" class="status"></div>
+      </div>
+    </details>
+
     <details open>
       <summary>Export</summary>
       <div class="block">
@@ -295,6 +311,9 @@
         <li>Nach einem Karten-Update zeigt <b>Änderungen</b>, was neu, geändert oder weggefallen ist. Neue Einträge sind
           automatisch in allen Ständen – mit „Neue hervorheben“ und „Alle entfernen“ räumst du sie gesammelt aus.</li>
         <li>Gemerkte Löschungen findet das Tool auch nach einem Re-Import wieder; unsichere Fälle stehen unter <b>Vorschläge</b>.</li>
+        <li>Unter <b>Eigene Lufträume &amp; Wegpunkte</b> importierst du eigene OpenAir-Dateien (.txt) oder
+          SeeYou-Wegpunkte (.cup). Beim Import wählst du, in welche Stände sie kommen; danach lassen sie sich wie
+          openAIP-Einträge entfernen. Für eigene Daten bist du selbst verantwortlich.</li>
       </ul>
 
       <h3>5. Für XCSoar schreiben</h3>
@@ -308,7 +327,8 @@
       <h3>6. Wo was gespeichert wird</h3>
       <ul>
         <li>Von GitHub kommt nur das Programm. Kartendaten holt der Browser direkt bei openAIP.</li>
-        <li>Snapshot, Bearbeitungsstände und Löschlisten liegen im XCSoar-Ordner unter <code>luftraum-tool/</code>.</li>
+        <li>Snapshot, Bearbeitungsstände, Löschlisten und importierte eigene Daten (<code>custom.json</code>) liegen im
+          XCSoar-Ordner unter <code>luftraum-tool/</code>.</li>
         <li>API-Schlüssel, Einstellungen und Ordnerfreigabe bleiben im Browser – in jedem Browser getrennt.</li>
         <li>Nach einem Neustart fragt der Browser meist erneut nach der Ordnerfreigabe; dann oben auf
           „… freigeben und Daten laden“ klicken (Tipp: „Bei jedem Besuch zulassen“).</li>

@@ -18,6 +18,9 @@ import { fingerprint } from '../core/fingerprint.js';
 import { findMatches } from '../core/match.js';
 import { diffItems, mergeChanges, countChanges, CHANGES_FORMAT } from '../core/diff.js';
 import { writeOpenAir } from '../core/openair.js';
+import {
+  CUSTOM_COUNTRY, emptyCustom, parseCustom, customItems, addImport, removeImport, parseOpenAir, parseCup,
+} from '../core/custom.js';
 import { airacCycle, cyclesStartedSince } from '../core/airac.js';
 import { EUROPE, STANDARD_COUNTRIES, countryName } from '../core/countries.js';
 import {
@@ -55,6 +58,7 @@ const state = {
   idIndex: { airspace: new Map(), airport: new Map() }, // openAIP-ID → Index
   changes: null,        // Änderungen seit dem vorigen Datenstand (luftraum-tool/changes.json)
   changeHl: null,       // 'added' | 'changed' | null – nur diese hervorheben
+  custom: emptyCustom(), // eigene importierte Lufträume/Wegpunkte (luftraum-tool/custom.json)
 };
 
 const $ = (id) => document.getElementById(id);
@@ -82,6 +86,8 @@ const settings = {
 
 const fmtDate = (iso) => (iso ? new Date(iso).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }) : '–');
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+/** Ländercodes für Listen; eigene Einträge als „eigen“. */
+const countryCodes = (a) => countriesOf(a).map((c) => (c === CUSTOM_COUNTRY ? 'eigen' : c)).join('/');
 
 function setStatus(el, text, isError = false) {
   el.textContent = text;
@@ -196,6 +202,15 @@ async function useStore(store) {
     warnings.push(`Syncthing-Konflikt: ${conflicts.join(', ')}. PC und Handy haben gleichzeitig geändert – bitte prüfen und die Konfliktdatei danach löschen.`);
   }
   banner(warnings.join('\n') || null);
+
+  state.custom = emptyCustom();
+  try {
+    const customText = await store.readText(PATHS.custom);
+    if (customText) state.custom = parseCustom(customText);
+  } catch (err) {
+    warnings.push(`Eigene Lufträume/Wegpunkte (custom.json) konnten nicht gelesen werden: ${err.message}`);
+    banner(warnings.join('\n'));
+  }
 
   renderSelectionBar();
   const snaps = (await store.list(PATHS.toolDir)).filter((n) => /^snapshot-\d{4}-\d{2}-\d{2}\.json$/.test(n));
@@ -352,9 +367,10 @@ function setDecisions(next) {
 
 async function setSnapshot(snapshot, { zoom = false } = {}) {
   state.snapshot = snapshot;
-  state.airspaces = snapshot.airspaces ?? [];
+  // Eigene Einträge hinten anhängen: sie verhalten sich wie openAIP-Einträge (Entfernen je Stand)
+  state.airspaces = [...(snapshot.airspaces ?? []), ...customItems(state.custom, 'airspace')];
   state.fps = state.airspaces.map(fingerprint);
-  state.airports = snapshot.airports ?? [];
+  state.airports = [...(snapshot.airports ?? []), ...customItems(state.custom, 'airport')];
   state.apFps = state.airports.map(fingerprint);
   state.idIndex = {
     airspace: new Map(state.airspaces.map((a, i) => [a._id, i])),
@@ -388,6 +404,7 @@ function renderAll() {
   renderSuggestions();
   renderCountryFilter();
   renderChanges();
+  renderCustom();
 }
 
 /** Aufklappmenü „Länder“ beim Hervorheben: nur Länder, die im Snapshot sind, mit Anzahl. */
@@ -432,8 +449,10 @@ function renderSnapshotInfo() {
   $('snap-airac').textContent = since
     ? `${airacCycle(s.fetchedAt).id} → jetzt ${now.id} (${plural(since, 'neuer Zyklus', 'neue Zyklen')})`
     : `${now.id} (aktuell)`;
-  $('snap-count').textContent = `${state.airspaces.length} Lufträume, ${state.airports.length} Flugplätze `
-    + `aus ${Object.keys(s.countries ?? {}).join(', ')}`;
+  const own = (k) => customItems(state.custom, k).length;
+  $('snap-count').textContent = `${s.airspaces.length} Lufträume, ${(s.airports ?? []).length} Flugplätze `
+    + `aus ${Object.keys(s.countries ?? {}).join(', ')}`
+    + (own('airspace') + own('airport') ? ` + ${own('airspace')} eigene Lufträume, ${own('airport')} eigene Wegpunkte` : '');
 }
 
 // ---- Bearbeitungsstände ----------------------------------------------------------
@@ -793,7 +812,7 @@ function renderChanges() {
         swatch(a),
         h('button', { class: 'link name', type: 'button', title: `${a.name}\n${K().meta(a)}${fields ? `\nGeändert: ${fields.join(', ')}` : ''}`, onclick: () => focus(i) }, a.name),
         fields ? h('span', { class: 'meta fields' }, fields.join(', ')) : null,
-        h('span', { class: 'meta' }, countriesOf(a).join('/')),
+        h('span', { class: 'meta' }, countryCodes(a)),
         removed
           ? h('button', { type: 'button', title: 'Ist im aktuellen Stand entfernt – zurückholen', onclick: () => restore(i) }, 'Zurück')
           : h('button', { type: 'button', class: 'danger', title: 'Aus dem aktuellen Stand entfernen', onclick: () => remove(i) }, '✕'));
@@ -823,6 +842,7 @@ function computeSuggestions() {
   const present = new Set(items().map((a) => a._id));
   const loaded = new Set(Object.keys(state.snapshot.countries ?? {})
     .filter((c) => kind() === 'airspace' || hasAirports(state.snapshot, c)));
+  loaded.add(CUSTOM_COUNTRY);
   const orphans = sel.removed.filter((r) => !present.has(r.id));
   const inLoaded = orphans.filter((r) => !r.country?.length || r.country.some((c) => loaded.has(c)));
   const { matches, unmatched } = findMatches(inLoaded, items(), { fingerprints: fpsOf(), exclude: state.removed });
@@ -906,6 +926,99 @@ async function loadStand(file) {
   }
 }
 
+// ---- Eigene Lufträume und Wegpunkte (Import) ---------------------------------------
+
+async function saveCustom() {
+  await state.store.writeText(PATHS.custom, JSON.stringify(state.custom));
+}
+
+/** Fragt, in welche Stände neue eigene Einträge sollen. @returns {Promise<Set<string>|null>} IDs der Stände */
+/** „3 Lufträume“ / „1 Wegpunkt“ – importierte Punkte sind nicht immer Flugplätze. */
+const ownCount = (k, n) => (k === 'airport' ? plural(n, 'Wegpunkt', 'Wegpunkte') : plural(n, 'Luftraum', 'Lufträume'));
+
+function askStands(k, count, file) {
+  const sels = state.decisions.selections.filter((s) => kindOf(s) === k);
+  if (sels.length <= 1) return Promise.resolve(new Set(sels.map((s) => s.id)));
+  return new Promise((resolve) => {
+    const boxes = sels.map((s) => h('input', { type: 'checkbox', value: s.id, checked: true }));
+    const dlg = h('dialog', { class: 'import-dialog' },
+      h('h3', {}, `${ownCount(k, count).replace(/^(\d+) /, (_, n) => `${n} ${count === 1 ? 'neuer' : 'neue'} `)} aus „${file}“`),
+      h('p', {}, 'In welche Bearbeitungsstände sollen sie? In den anderen werden sie gleich als entfernt markiert '
+        + '(dort jederzeit wiederherstellbar).'),
+      h('div', { class: 'checks' }, sels.map((s, i) => h('label', {}, boxes[i], ` ${s.name} → ${targetPath(s)}`))),
+      h('div', { class: 'row buttons' },
+        h('button', { type: 'button', class: 'primary', onclick: () => { dlg.close('ok'); } }, 'Übernehmen'),
+        h('button', { type: 'button', onclick: () => dlg.close('cancel') }, 'Abbrechen')));
+    dlg.addEventListener('close', () => {
+      dlg.remove();
+      resolve(dlg.returnValue === 'ok' ? new Set(boxes.filter((b) => b.checked).map((b) => b.value)) : null);
+    });
+    document.body.append(dlg);
+    dlg.showModal();
+  });
+}
+
+async function importCustom(file) {
+  const status = $('custom-status');
+  if (!state.store) return setStatus(status, 'Bitte zuerst den XCSoar-Ordner wählen.', true);
+  if (!state.snapshot) return setStatus(status, 'Bitte zuerst Karten von openAIP laden.', true);
+  const k = /\.cup$/i.test(file.name) ? 'airport' : 'airspace';
+  const { items: parsed, errors } = (k === 'airport' ? parseCup : parseOpenAir)(await file.text(), { file: file.name });
+  if (!parsed.length) {
+    return setStatus(status, `In „${file.name}“ nichts gefunden${errors.length ? ` (${errors.length} fehlerhaft: ${errors.slice(0, 3).map((e) => `${e.name}: ${e.error}`).join('; ')})` : ''}. `
+      + 'Erwartet: OpenAir (.txt) oder SeeYou-Wegpunkte (.cup).', true);
+  }
+  const before = new Set(customItems(state.custom, k).map((a) => a._id));
+  const { custom, replaced } = addImport(state.custom, { file: file.name, kind: k, items: parsed });
+  const fresh = parsed.filter((a) => !before.has(a._id));
+  const stands = fresh.length ? await askStands(k, fresh.length, file.name) : new Set();
+  if (!stands) return setStatus(status, 'Import abgebrochen.');
+
+  // Weggefallene Einträge der ersetzten Datei aus allen Löschlisten streichen
+  const now = new Set(customItems(custom, k).map((a) => a._id));
+  const gone = (replaced?.items ?? []).map((a) => a._id).filter((id) => !now.has(id));
+  let d = state.decisions;
+  for (const s of d.selections.filter((x) => kindOf(x) === k)) {
+    if (gone.length) d = restoreAirspaces(d, s.id, gone);
+    if (fresh.length && !stands.has(s.id)) d = removeAirspaces(d, s.id, fresh, { reason: 'eigener Import' });
+  }
+  state.custom = custom;
+  await saveCustom();
+  setDecisions(d);
+  await setSnapshot(state.snapshot);
+  const same = parsed.length - fresh.length;
+  setStatus(status, [
+    `„${file.name}“: ${ownCount(k, parsed.length)} importiert`
+      + (replaced ? ` (ersetzt den früheren Import; ${same} unverändert, ${fresh.length} neu, ${gone.length} weggefallen)` : '') + '.',
+    errors.length ? `${errors.length} übersprungen: ${errors.slice(0, 5).map((e) => `${e.name} (Zeile ${e.line}: ${e.error})`).join('; ')}${errors.length > 5 ? ' …' : ''}` : '',
+    kind() === k ? '' : `Zum Ansehen oben einen ${k === 'airport' ? 'Flugplatz' : 'Luftraum'}-Stand wählen (Wegpunkte erscheinen bei den Flugplätzen).`,
+  ].filter(Boolean).join('\n'), errors.length > 0);
+}
+
+async function deleteImport(imp) {
+  if (!confirm(`Import „${imp.file}“ (${ownCount(imp.kind, imp.items.length)}) löschen?\n\n`
+    + 'Die Einträge verschwinden aus allen Bearbeitungsständen und beim nächsten Schreiben aus den Dateien. '
+    + 'Die Originaldatei auf deinem PC bleibt unberührt.')) return;
+  const ids = imp.items.map((a) => a._id);
+  let d = state.decisions;
+  for (const s of d.selections) d = restoreAirspaces(d, s.id, ids);
+  state.custom = removeImport(state.custom, imp.id);
+  await saveCustom();
+  setDecisions(d);
+  await setSnapshot(state.snapshot);
+  setStatus($('custom-status'), `Import „${imp.file}“ gelöscht.`);
+}
+
+function renderCustom() {
+  const list = state.custom.imports;
+  $('custom-count').textContent = list.length ? String(list.reduce((n, i) => n + i.items.length, 0)) : '';
+  $('custom-list').replaceChildren(...[...list].sort((a, b) => a.kind.localeCompare(b.kind) || a.file.localeCompare(b.file, 'de')).map((imp) =>
+    h('li', {},
+      h('span', { class: 'name', title: `importiert ${fmtDate(imp.importedAt)}` }, imp.file),
+      h('span', { class: 'meta' }, ownCount(imp.kind, imp.items.length)),
+      h('button', { type: 'button', class: 'danger', title: 'Import löschen', onclick: () => deleteImport(imp).catch((e) => setStatus($('custom-status'), e.message, true)) }, 'Löschen'))));
+}
+
 // ---- Klick-Info ----------------------------------------------------------------
 
 function swatch(a) {
@@ -986,7 +1099,8 @@ function detailRows(a) {
   const hours = describeHours(a.hoursOfOperation);
   // „H24“ ist bei openAIP der Standardwert – neben NOTAM/Anforderung eher irreführend
   if (hours && !(hours === 'H24' && (a.byNotam || a.onDemand || a.onRequest))) rows.push(['Betriebszeit', hours]);
-  rows.push(['Geändert', fmtDate(a.updatedAt)], ['openAIP-ID', a._id]);
+  if (a.custom) rows.push(['Quelle', `eigene Datei „${a.custom.file}“`]);
+  else rows.push(['Geändert', fmtDate(a.updatedAt)], ['openAIP-ID', a._id]);
   return rows;
 }
 
@@ -1012,7 +1126,8 @@ function airportRows(a) {
   if (flags.length) rows.push(['Hinweise', flags.join(', ')]);
   const hours = describeHours(a.hoursOfOperation);
   if (hours) rows.push(['Betriebszeit', hours]);
-  rows.push(['Land', countriesOf(a).map(countryName).join(', ') || '–'], ['Geändert', fmtDate(a.updatedAt)], ['openAIP-ID', a._id]);
+  if (a.custom) rows.push(['Quelle', `eigene Datei „${a.custom.file}“`]);
+  else rows.push(['Land', countriesOf(a).map(countryName).join(', ') || '–'], ['Geändert', fmtDate(a.updatedAt)], ['openAIP-ID', a._id]);
   return rows;
 }
 
@@ -1232,7 +1347,7 @@ function renderHighlightList() {
     return h('li', {},
       swatch(a),
       h('button', { class: 'link name', type: 'button', title: `${a.name}\n${K().meta(a)}`, onclick: () => focus(i) }, a.name),
-      h('span', { class: 'meta' }, countriesOf(a).join('/')),
+      h('span', { class: 'meta' }, countryCodes(a)),
       removed
         ? h('button', { type: 'button', onclick: () => restore(i) }, 'Zurück')
         : h('button', { type: 'button', class: 'danger', title: 'Entfernen', onclick: () => remove(i) }, '✕'));
@@ -1389,6 +1504,12 @@ function buildControls() {
   $('suggest-accept-safe').addEventListener('click', acceptSafe);
   $('sel-save').addEventListener('click', saveStand);
   $('sel-load').addEventListener('click', () => $('sel-file').click());
+  $('custom-import').addEventListener('click', () => $('custom-file').click());
+  $('custom-file').addEventListener('change', async (e) => {
+    const files = [...e.target.files];
+    e.target.value = '';
+    for (const f of files) await importCustom(f).catch((err) => setStatus($('custom-status'), `Import fehlgeschlagen: ${err.message}`, true));
+  });
   $('sel-file').addEventListener('change', (e) => {
     const f = e.target.files?.[0];
     e.target.value = '';

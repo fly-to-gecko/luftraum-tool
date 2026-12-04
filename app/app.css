@@ -158,3 +158,10 @@ h1 .version { font-size: 11px; font-weight: 600; vertical-align: middle; margin-
 .list li .fields { color: #8a5a00; }
 .changes-hint { background: #fff8e1; border-color: #e8c66a; }
 .changes-hint button { margin-left: 4px; margin-top: 0; }
+
+/* Import eigener Dateien: Auswahl der Bearbeitungsstände */
+.import-dialog { max-width: 460px; border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; }
+.import-dialog::backdrop { background: rgba(0, 0, 0, 0.35); }
+.import-dialog h3 { margin: 0 0 8px; font-size: 15px; }
+.import-dialog p { font-size: 13px; margin: 0 0 10px; }
+.import-dialog .checks { margin-bottom: 12px; }

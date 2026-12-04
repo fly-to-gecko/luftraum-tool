@@ -2,6 +2,7 @@
 // Quelle der Aufzählungen: openAIP Core API, airport-schema.json.
 
 import { countriesOf } from './snapshot.js';
+import { CUP_STYLES as CUP_STYLE_NAMES } from './custom.js';
 
 /** openAIP-Platzart → Anzeige und Gruppe. */
 export const AIRPORT_TYPES = Object.freeze({
@@ -31,13 +32,16 @@ export const AIRPORT_GROUPS = Object.freeze({
   water: { label: 'Wasserflugplätze', color: '#0097a7' },
   heli: { label: 'Hubschrauberlandeplätze', color: '#8e24aa' },
   closed: { label: 'Geschlossen', color: '#9e9e9e' },
+  custom: { label: 'Eigene Wegpunkte (importiert)', color: '#d81b60' },
 });
 
 export function airportGroup(a) {
+  if (a.custom) return 'custom';
   return AIRPORT_TYPES[a.type]?.group ?? 'airfield';
 }
 
 export function describeAirportType(a) {
+  if (a.custom) return CUP_STYLE_NAMES[a.custom.style] ?? 'Wegpunkt';
   return AIRPORT_TYPES[a.type]?.name ?? `Art ${a.type}`;
 }
 
@@ -148,6 +152,7 @@ export function primaryFrequency(a) {
  * Wegpunkt (Hubschrauber, geschlossen, Wasser: für Segelflugzeuge nicht landbar).
  */
 export function cupStyle(a) {
+  if (a.custom) return a.custom.style;
   switch (airportGroup(a)) {
     case 'glider': return 4;
     case 'heli': case 'closed': case 'water': return 1;

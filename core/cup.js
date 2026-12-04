@@ -26,11 +26,9 @@ function q(text) {
 const LANDABLE = new Set([2, 3, 4, 5]);
 
 /**
- * Beschreibung (XCSoar zeigt sie über der Tabelle). Die Hauptpiste mit Richtung/Maßen
- * steht schon in der Tabelle und wird nicht wiederholt. Die Platzfrequenz steht dort nur
- * als Zahl, deshalb hier mit Rufnamen (z. B. „PATTONVILLE RADIO 123.000“). Dazu: genaue
- * Platzart, Belag der Hauptpiste, weitere Pisten, Startarten, PPR/privat und die
- * weiteren Frequenzen (ohne Ground u. Ä.).
+ * Beschreibung (XCSoar zeigt sie über der Tabelle): genaue Platzart, Hauptpiste mit
+ * Kennung/Maßen/Belag, Startarten, PPR/privat, dann die Platzfrequenz mit Rufnamen
+ * (die Tabelle zeigt nur die Zahl) und die weiteren Frequenzen (ohne Ground u. Ä.).
  */
 export function cupDescription(a) {
   const landable = LANDABLE.has(cupStyle(a));
@@ -52,7 +50,15 @@ export function cupDescription(a) {
   return parts.join(' | ');
 }
 
+/** Eigener (importierter) Wegpunkt: Felder aus der Originaldatei übernehmen. */
+function customLine(f) {
+  const plain = (v) => String(v ?? '').replace(/[",\r\n]/g, '').trim();
+  return [q(f.name || 'UNBENANNT'), f.code ? q(f.code) : '', plain(f.country), plain(f.lat), plain(f.lon), plain(f.elev),
+    plain(f.style), plain(f.rwdir), plain(f.rwlen), plain(f.rwwidth), plain(f.freq), q(f.desc)].join(',');
+}
+
 export function airportLine(a) {
+  if (a.custom?.cup) return customLine(a.custom.cup);
   const [lon, lat] = a.geometry?.coordinates ?? [];
   if (a.geometry?.type !== 'Point' || !Number.isFinite(lat) || !Number.isFinite(lon)) {
     throw new Error('keine Punktkoordinate');

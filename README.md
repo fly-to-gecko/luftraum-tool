@@ -2,7 +2,7 @@
 
 Lufträume mehrerer Länder von [openAIP](https://www.openaip.net) laden, auf einer Karte auswählen und bereinigen und als OpenAir-Datei für XCSoar exportieren.
 
-**Stand: Beta 0.7** – PC-Anwendung im Browser (Chrome, Edge oder anderer Chromium-Browser). Die Android-App (Phase 3) ist vorerst zurückgestellt.
+**Stand: Beta 0.8** – PC-Anwendung im Browser (Chrome, Edge oder anderer Chromium-Browser). Die Android-App (Phase 3) ist vorerst zurückgestellt.
 
 - Länder laden, Karte (OpenTopoMap, OSM oder Satellit), Klick-Info mit Auswahlliste bei Überlappung
 - Entfernen/Wiederherstellen (CTR nur mit Rückfrage), Liste der entfernten Lufträume
@@ -17,6 +17,7 @@ Lufträume mehrerer Länder von [openAIP](https://www.openaip.net) laden, auf ei
 - Zielordner je Bearbeitungsstand wählbar: Unterordner im XCSoar-Ordner (gilt auf allen Geräten) oder ein Ordner außerhalb (nur in diesem Browser gemerkt)
 - Hinweis auf neue Karten: beim Start (höchstens 1× pro Tag) oder per Knopf kurze Nachfrage bei openAIP je Land, ob es seit dem eigenen Datenstand Änderungen gibt; dazu Hinweis auf neue AIRAC-Zyklen
 - Export als OpenAir in `airspace/` des XCSoar-Ordners
+- **Eigene Lufträume und Wegpunkte** (ab 0.8): OpenAir-Dateien (.txt) und SeeYou-Wegpunkte (.cup) importieren; sie erscheinen auf der Karte, lassen sich je Bearbeitungsstand entfernen und werden mit ihrem Originaltext in die Dateien geschrieben
 
 ## Benutzung
 
@@ -33,6 +34,7 @@ Im Sync-Ordner entstehen:
 |---|---|
 | `luftraum-tool/snapshot-JJJJ-MM-TT.json` | openAIP-Rohdaten (Original); die letzten 3 bleiben erhalten |
 | `luftraum-tool/decisions.json` | deine Bearbeitungsstände mit ihren Löschlisten |
+| `luftraum-tool/custom.json` | importierte eigene Lufträume (OpenAir) und Wegpunkte (CUP) |
 | `luftraum-tool/changes.json` | Änderungen seit dem vorigen Datenstand (neu/geändert/weggefallen), bis „Als gesehen markieren“ |
 | `airspace/<name>.txt` | je Luftraum-Stand eine OpenAir-Datei (Original minus Löschliste) |
 | `waypoints/<name>.cup` | je Flugplatz-Stand eine Wegpunktdatei (SeeYou CUP) |
@@ -64,6 +66,8 @@ core/      reines JavaScript ohne Oberfläche, läuft im Browser, in der Android
   categories.js Farben, Hervorhebungs-Filter, Höhenangaben
   fingerprint.js / decisions.js  Bearbeitungsstände, Löschlisten mit Fingerabdruck
   match.js      alte Löschungen in neuen Daten wiederfinden (Vorschläge)
+  diff.js       Änderungen zwischen zwei Datenständen
+  custom.js     eigene OpenAir-/CUP-Dateien einlesen (Kreisbögen, Höhen, CSV)
   countries.js  Länderliste Europa
 tools/probe.mjs Phase-0-Test: Länder laden und Datei schreiben
 test/           node --test
