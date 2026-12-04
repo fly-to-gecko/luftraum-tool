@@ -54,7 +54,7 @@ test('CUP-Zeilen wie XCSoar sie erwartet', () => {
   assert.equal(skipped[0].id, 'x');
 });
 
-test('CUP-Beschreibung: keine Doppelungen, weitere Pisten und Frequenzen ohne Ground', () => {
+test('CUP-Beschreibung: keine Doppelungen, keine Nebenpisten, Frequenzen ohne Ground', () => {
   const stGallen = {
     _id: 's1', name: 'ST. GALLEN-ALTENRHEIN', icaoCode: 'LSZR', type: 9, country: 'CH', private: true,
     geometry: { type: 'Point', coordinates: [9.56, 47.485] }, elevation: { value: 387 },
@@ -71,10 +71,10 @@ test('CUP-Beschreibung: keine Doppelungen, weitere Pisten und Frequenzen ohne Gr
   assert.deepEqual(describeRunways(stGallen), ['10/28: 1455 × 30 m, Asphalt', '10/28: 810 × 20 m, Gras']);
   const line = airportLine(stGallen);
   assert.match(line, /,099,1455\.0m,30\.0m,135\.430,/);
-  assert.match(line, /,"Flughafen\/Flugplatz IFR, Asphalt \| weitere Piste 10\/28: 810 × 20 m, Gras \| privat \| ST\. GALLEN TOWER 135\.430, ALPS RADAR 119\.925, GLD 120\.180, ATIS 123\.780"$/);
-  // Nicht landbar (Hubschrauber): keine freq-Spalte, daher alle Frequenzen und Pisten in der Beschreibung
+  assert.match(line, /,"Flughafen\/Flugplatz IFR, Asphalt \| privat \| ST\. GALLEN TOWER 135\.430, ALPS RADAR 119\.925, GLD 120\.180, ATIS 123\.780"$/);
+  // Nicht landbar (Hubschrauber): keine freq-Spalte, daher alle Frequenzen in der Beschreibung
   const h = { ...heli, runways: [rw('01', 10, 30, 30, 0)], frequencies: [{ value: '123.450', type: 14, name: 'TWR', primary: true }] };
-  assert.match(airportLine(h), /,"Hubschrauberlandeplatz \| Piste 01: 30 × 30 m, Asphalt \| TWR 123\.450"$/);
+  assert.match(airportLine(h), /,"Hubschrauberlandeplatz \| TWR 123\.450"$/);
 });
 
 test('Filter für Flugplätze', () => {

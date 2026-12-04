@@ -2,7 +2,7 @@
 // XCSoar WaypointReaderSeeYou.cpp: 12-Spalten-Kopf mit rwwidth,
 // Koordinaten DDMM.mmmN / DDDMM.mmmE, Höhe/Längen mit „m“, UTF-8.
 
-import { cupStyle, mainRunway, primaryFrequency, describeAirportType, runwayGroups, describeTowing, otherFrequencies, surfaceName, frequencyType } from './airports.js';
+import { cupStyle, mainRunway, primaryFrequency, describeAirportType, describeTowing, otherFrequencies, surfaceName, frequencyType } from './airports.js';
 import { countriesOf } from './snapshot.js';
 
 export const CUP_HEADER = 'name,code,country,lat,lon,elev,style,rwdir,rwlen,rwwidth,freq,desc';
@@ -37,8 +37,7 @@ export function cupDescription(a) {
   const main = landable ? mainRunway(a) : null;
   const surface = main ? surfaceName(main.surface?.mainComposite) : 'unbekannt';
   const parts = [surface !== 'unbekannt' ? `${describeAirportType(a)}, ${surface}` : describeAirportType(a)];
-  const others = runwayGroups(a).filter((g) => !g.runways.includes(main) && g.runways[0].operations !== 2);
-  if (others.length) parts.push(`${main ? 'weitere ' : ''}${others.length > 1 ? 'Pisten' : 'Piste'} ${others.map((g) => g.text).join('; ')}`);
+  // Nebenpisten bewusst weggelassen: die Hauptpiste steht in der Tabelle, sonst kürzt XCSoar die Frequenzen weg
   const tow = describeTowing(a);
   if (tow.length) parts.push(`Start: ${tow.join(', ')}`);
   if (a.ppr) parts.push('PPR');
