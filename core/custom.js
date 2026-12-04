@@ -449,7 +449,7 @@ export const CATEGORY_MEANING = { A: 'gute Möglichkeit', B: 'Vorsicht!', C: 'nu
 
 /** Beschriftung einer Kategorie für die Filterliste. */
 export function categoryLabel(c) {
-  if (c === '–') return 'ohne Kategorie';
+  if (c === '–') return 'Sonstige (ohne Kategorie, auch openAIP-Flugplätze)';
   return CATEGORY_MEANING[c] ? `Kat ${c} – ${CATEGORY_MEANING[c]}` : `Kat ${c}`;
 }
 
@@ -488,7 +488,10 @@ export function waypointFacets(items, { minCount = 2, maxHints = 16 } = {}) {
   const cats = new Map();
   const hints = new Map();
   for (const a of items) {
-    if (!a.custom) continue;
+    if (!a.custom) { // openAIP-Flugplätze zählen zu „Sonstige“
+      cats.set('–', (cats.get('–') ?? 0) + 1);
+      continue;
+    }
     const info = waypointInfo(a);
     const c = info.category ?? '–';
     cats.set(c, (cats.get(c) ?? 0) + 1);

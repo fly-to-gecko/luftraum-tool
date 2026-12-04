@@ -8,5 +8,6 @@
 // 0.8.1 Filter für eigene Wegpunkte: Kategorie aus dem Namen (Kat A/B), Hinweise aus der Beschreibung.
 // 0.8.2 Hinweis-Filter wieder entfernt (Beschreibung bleibt in Details und Export), nur Kategorie-Filter.
 // 0.9.0 CUPX: Import mit Bildern (Anzeige im Info-Fenster), Export-Format CUP/CUPX je Flugplatz-Stand.
-export const APP_VERSION = '0.9.0';
+// 0.9.1 Kategorie-Filter: Option „Sonstige“ (ohne Kategorie, auch openAIP-Flugplätze).
+export const APP_VERSION = '0.9.1';
 export const APP_STAGE = 'Beta';

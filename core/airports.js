@@ -184,7 +184,7 @@ export const AIRPORT_PROP_FILTERS = Object.freeze([
 /**
  * @param {object[]} airports
  * @param {{ keys?: string[], props?: string[], countries?: string[], minRunwayM?: number|null, text?: string,
- *   cats?: string[], hints?: string[] }} f  cats/hints: nur eigene Wegpunkte (Kategorie, Hinweis – je eine davon)
+ *   cats?: string[], hints?: string[] }} f  cats: Kategorie eigener Wegpunkte, „–“ = Sonstige (alle ohne Kategorie, auch openAIP); hints: nur eigene
  * @returns {Set<number>|null}
  */
 export function highlightAirports(airports, f = {}) {
@@ -204,10 +204,10 @@ export function highlightAirports(airports, f = {}) {
     if (minLen !== null && longestRunwayM(a) < minLen) return;
     if (text && !`${a.name ?? ''} ${a.icaoCode ?? ''}`.toLowerCase().includes(text)) return;
     if (cats.size || hints.size) {
-      if (!a.custom) return;
-      const info = waypointInfo(a);
+      // „–“ = Sonstige: alles ohne Kategorie, auch openAIP-Flugplätze
+      const info = a.custom ? waypointInfo(a) : { category: null, hints: [] };
       if (cats.size && !cats.has(info.category ?? '–')) return;
-      if (hints.size && !info.hints.some((x) => hints.has(x))) return;
+      if (hints.size && (!a.custom || !info.hints.some((x) => hints.has(x)))) return;
     }
     hits.add(i);
   });

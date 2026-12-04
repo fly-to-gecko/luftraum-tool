@@ -1382,7 +1382,7 @@ function buildFilterUi(k) {
     $('filters').replaceChildren(
       h('div', { class: 'group-head' }, 'Platzarten (eine davon)'), ...AIRPORT_TYPE_FILTERS.map((f) => box(f, 'type')),
       h('div', { class: 'group-head' }, 'Eigenschaften (alle angehakten)'), ...AIRPORT_PROP_FILTERS.map((f) => box(f, 'prop')),
-      categories.length ? h('div', { class: 'group-head' }, 'Eigene Wegpunkte: Kategorie (eine davon)') : null,
+      categories.length ? h('div', { class: 'group-head' }, 'Kategorie (eine davon)') : null,
       ...categories.map(([c, n]) => box({ key: c, label: count(categoryLabel(c), n) }, 'cat')));
     $('legend').replaceChildren(...Object.values(AIRPORT_GROUPS).map((c) =>
       h('span', {}, h('i', { style: `background:${c.color};border-radius:50%;width:10px` }), c.label)));

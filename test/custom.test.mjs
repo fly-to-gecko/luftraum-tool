@@ -158,5 +158,10 @@ test('Wegpunkt-Kategorien und Hinweise (Außenlandefeld-Katalog)', async () => {
   assert.equal(categoryLabel('D'), 'Kat D – nicht mehr landbar');
   assert.equal(categoryLabel('B'), 'Kat B – Vorsicht!');
   assert.equal(categoryLabel('X'), 'Kat X');
-  assert.equal(categoryLabel('–'), 'ohne Kategorie');
+  assert.equal(categoryLabel('–'), 'Sonstige (ohne Kategorie, auch openAIP-Flugplätze)');
+  // openAIP-Flugplätze zählen zu Sonstige
+  const oa = { _id: 'x', name: 'Pattonville', geometry: { type: 'Point', coordinates: [9, 48] } };
+  assert.deepEqual(waypointFacets([...items, oa]).categories.at(-1), ['–', 2]);
+  assert.deepEqual([...highlightAirports([...items, oa], { cats: ['–'] })], [3, 4]);
+  assert.deepEqual([...highlightAirports([...items, oa], { cats: ['A'] })], [1, 2]);
 });
