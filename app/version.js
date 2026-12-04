@@ -13,5 +13,6 @@
 // 0.10.0 Bilder für XCSoar: Details-Datei (WPT A/F-Details, image=) + Bilderordner je CUP-Stand.
 // 0.10.1 Handbuch (handbuch/) mit Bildern; Knopf „Handbuch“; Filter ohne „nullnull“.
 // 0.11.0 Gebiet als Filter: Kreis (Radius in km) oder Rechteck auf der Karte ziehen; behalten/entfernen.
-export const APP_VERSION = '0.11.0';
+// 0.11.1 „Auswahl auf Karte“ als eigener Bereich, Radius-Feld weg, Auswahl verschwindet nach Behalten/Entfernen; [hidden] wirkt überall.
+export const APP_VERSION = '0.11.1';
 export const APP_STAGE = 'Beta';

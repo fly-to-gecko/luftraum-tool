@@ -6,7 +6,7 @@ Lufträume mehrerer Länder von [openAIP](https://www.openaip.net) laden, auf ei
 
 - Länder laden, Karte (OpenTopoMap, OSM oder Satellit), Klick-Info mit Auswahlliste bei Überlappung
 - Entfernen/Wiederherstellen (CTR nur mit Rückfrage), Liste der entfernten Lufträume
-- Hervorheben nach Typ/Klasse, Untergrenze und Name, oder nach Gebiet: Kreis (Mittelpunkt + Radius in km) oder Rechteck auf der Karte ziehen, dann „Nur Gebiet behalten“ oder „Gebiet entfernen“
+- Hervorheben nach Typ/Klasse, Untergrenze und Name, oder „Auswahl auf Karte“: Kreis (Mittelpunkt + Radius, km am Kreis) oder Rechteck ziehen, dann „Auswahl behalten“ oder „Auswahl entfernen“
 - **Bearbeitungsstände:** mehrere Auswahlen aus denselben Daten, jede mit eigener Löschliste und eigener Datei (z. B. Hauptdatei ohne Sperrgebiete + `sperrgebiete.txt`)
 - Sammelaktionen: Hervorgehobene entfernen / nur Hervorgehobene behalten / zurückholen
 - Details mit Frequenzen, Transpondercode, Aktivierung, Betriebszeit, Bemerkungen; Export schreibt `AF`/`AG`/`AX` für XCSoar

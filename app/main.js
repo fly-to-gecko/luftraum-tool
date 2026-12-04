@@ -23,7 +23,7 @@ import {
   CUSTOM_COUNTRY, emptyCustom, parseCustom, customItems, addImport, removeImport, parseOpenAir, parseCup, parseCupx, picNames, findPic, waypointFacets, categoryLabel,
 } from '../core/custom.js';
 import { airacCycle, cyclesStartedSince } from '../core/airac.js';
-import { circleArea, parseArea, describeArea, itemsInArea } from '../core/area.js';
+import { parseArea, describeArea, itemsInArea } from '../core/area.js';
 import { EUROPE, STANDARD_COUNTRIES, countryName } from '../core/countries.js';
 import {
   DEFAULT_EXPORT, emptyDecisions, parseDecisions, getSelection, addSelection, updateSelectionMeta,
@@ -1356,7 +1356,7 @@ async function bulk(action) {
   if (action === 'remove') targets = list.filter((a, i) => hit(i) && !state.removed.has(a._id));
   else if (action === 'keep') targets = list.filter((a, i) => !hit(i) && !state.removed.has(a._id));
   else targets = list.filter((a, i) => hit(i) && state.removed.has(a._id));
-  if (!targets.length) return alert('Dafür gibt es nichts zu tun.');
+  if (!targets.length) { alert('Dafür gibt es nichts zu tun.'); return false; }
 
   const ctr = targets.filter(k.isProtected).length;
   const ctrNote = ctr ? `\n\nDarunter ${plural(ctr, 'Kontrollzone', 'Kontrollzonen')} (CTR)!` : '';
@@ -1365,13 +1365,14 @@ async function bulk(action) {
     keep: `Nur die Hervorgehobenen behalten: ${plural(targets.length, `anderer ${k.one} wird`, `andere ${k.many} werden`)} aus „${sel.name}“ entfernt.${ctrNote}`,
     restore: `${plural(targets.length, k.one, k.many)} in „${sel.name}“ zurückholen?`,
   }[action];
-  if (!confirm(text)) return;
+  if (!confirm(text)) return false;
 
   setDecisions(action === 'restore'
     ? restoreAirspaces(state.decisions, sel.id, targets.map((a) => a._id))
     : removeAirspaces(state.decisions, sel.id, targets, { reason: action === 'keep' ? 'nicht hervorgehoben' : 'hervorgehoben' }));
   await redrawMap();
   renderAll();
+  return true;
 }
 
 function renderRemoved() {
@@ -1503,13 +1504,10 @@ function computeHits() {
 function renderArea() {
   const a = state.area;
   map.showArea(a);
-  $('area-clear').hidden = !a;
   $('area-actions').hidden = !a;
-  $('area-radius-row').hidden = a?.type !== 'circle';
-  if (a?.type === 'circle' && document.activeElement !== $('area-radius')) $('area-radius').value = a.radiusKm;
   if (!$('area-info').dataset.drawing) {
     $('area-info').textContent = a
-      ? `${describeArea(a)}. ${K().many} darin sind hervorgehoben (zusammen mit den übrigen Filtern).`
+      ? `${describeArea(a)} – ${K().many} darin sind hervorgehoben.`
       : 'Z. B. Kreis um den Heimatflugplatz: Mittelpunkt drücken, Radius ziehen.';
   }
 }
@@ -1768,12 +1766,9 @@ function buildControls() {
   $('area-circle').addEventListener('click', () => drawArea('circle'));
   $('area-rect').addEventListener('click', () => drawArea('rect'));
   $('area-clear').addEventListener('click', () => setArea(null));
-  $('area-radius').addEventListener('change', () => {
-    const r = Number($('area-radius').value);
-    if (state.area?.type === 'circle' && r > 0) setArea(circleArea(state.area.center, r));
-  });
-  $('area-keep').addEventListener('click', () => bulk('keep'));
-  $('area-remove').addEventListener('click', () => bulk('remove'));
+  // Nach Behalten/Entfernen verschwindet die Auswahl (bei Abbruch der Rückfrage bleibt sie)
+  $('area-keep').addEventListener('click', async () => { if (await bulk('keep')) setArea(null); });
+  $('area-remove').addEventListener('click', async () => { if (await bulk('remove')) setArea(null); });
   state.area = parseArea(settings.get('area', null));
   map.ready.then(renderArea);
   $('btn-hl-clear').addEventListener('click', () => {

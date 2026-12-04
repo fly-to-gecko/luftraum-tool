@@ -212,7 +212,7 @@ try {
   await sleep(2500);
   await ev("document.getElementById('area-circle').click();", 400);
   await drag(880, 520, 1060, 520, 2500);
-  await ev("document.querySelector('.area-box').scrollIntoView({ block: 'center' });", 500);
+  await ev("document.getElementById('area-section').scrollIntoView();", 500);
   await shot('gebiet-kreis');
   await ev("document.getElementById('area-clear').click();", 1000);
 
