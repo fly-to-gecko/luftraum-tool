@@ -6,5 +6,6 @@
 // 0.7 Änderungen nach Karten-Update: neu/geändert/weggefallen, Re-Importe erkannt, „Neue hervorheben“; 0.7.1 CUP-Beschreibung ohne Nebenpisten (mehr Platz für Frequenzen); 0.7.2 Hauptpiste mit Kennung, Maßen und Belag in der Beschreibung.
 // 0.8 Eigene Lufträume (OpenAir) und Wegpunkte (CUP) importieren, je Stand behalten/entfernen, Export im Originaltext.
 // 0.8.1 Filter für eigene Wegpunkte: Kategorie aus dem Namen (Kat A/B), Hinweise aus der Beschreibung.
-export const APP_VERSION = '0.8.1';
+// 0.8.2 Hinweis-Filter wieder entfernt (Beschreibung bleibt in Details und Export), nur Kategorie-Filter.
+export const APP_VERSION = '0.8.2';
 export const APP_STAGE = 'Beta';

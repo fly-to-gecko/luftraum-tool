@@ -1252,7 +1252,6 @@ function currentFilter() {
     keys: [...document.querySelectorAll('#filters input[data-group=type]:checked')].map((i) => i.value),
     props: [...document.querySelectorAll('#filters input[data-group=prop]:checked')].map((i) => i.value),
     cats: [...document.querySelectorAll('#filters input[data-group=cat]:checked')].map((i) => i.value),
-    hints: [...document.querySelectorAll('#filters input[data-group=hint]:checked')].map((i) => i.value),
     countries: [...state.hlCountries],
     num: num === '' ? null : Number(num),
     text: $('name-search').value,
@@ -1262,22 +1261,20 @@ function currentFilter() {
 /** Filter-Oberfläche für eine Art aufbauen (Typ-Filter, Zahlen- und Textfeld, Legende). */
 function buildFilterUi(k) {
   const saved = state.filterUi[k] ?? (k === 'airspace' ? { keys: settings.get('filter', { keys: [] }).keys } : {});
-  const savedOf = { prop: saved.props, cat: saved.cats, hint: saved.hints };
+  const savedOf = { prop: saved.props, cat: saved.cats };
   const box = (f, group) => h('label', {}, h('input', {
     type: 'checkbox', value: f.key, 'data-group': group, checked: (savedOf[group] ?? saved.keys)?.includes(f.key),
     onchange: applyHighlight,
   }), f.label);
   if (k === 'airport') {
-    // Eigene Wegpunkte (z. B. Außenlandefeld-Kataloge): Kategorie aus dem Namen, Hinweise aus der Beschreibung
-    const { categories, hints } = waypointFacets(state.airports);
+    // Eigene Wegpunkte (z. B. Außenlandefeld-Kataloge): Kategorie aus dem Namen
+    const { categories } = waypointFacets(state.airports);
     const count = (label, n) => [label, ' ', h('span', { class: 'meta' }, `(${n})`)];
     $('filters').replaceChildren(
       h('div', { class: 'group-head' }, 'Platzarten (eine davon)'), ...AIRPORT_TYPE_FILTERS.map((f) => box(f, 'type')),
       h('div', { class: 'group-head' }, 'Eigenschaften (alle angehakten)'), ...AIRPORT_PROP_FILTERS.map((f) => box(f, 'prop')),
       categories.length ? h('div', { class: 'group-head' }, 'Eigene Wegpunkte: Kategorie (eine davon)') : null,
-      ...categories.map(([c, n]) => box({ key: c, label: count(categoryLabel(c), n) }, 'cat')),
-      hints.length ? h('div', { class: 'group-head' }, 'Eigene Wegpunkte: Hinweis in der Beschreibung (einer davon)') : null,
-      ...hints.map(([x, n]) => box({ key: x, label: count(x, n) }, 'hint')));
+      ...categories.map(([c, n]) => box({ key: c, label: count(categoryLabel(c), n) }, 'cat')));
     $('legend').replaceChildren(...Object.values(AIRPORT_GROUPS).map((c) =>
       h('span', {}, h('i', { style: `background:${c.color};border-radius:50%;width:10px` }), c.label)));
   } else {
@@ -1298,7 +1295,7 @@ function buildFilterUi(k) {
 /** Beim Wechsel zwischen Luftraum- und Flugplatz-Stand: Filter je Art merken und tauschen. */
 function rememberFilterUi() {
   const f = currentFilter();
-  state.filterUi[state.uiKind] = { keys: f.keys, props: f.props, cats: f.cats, hints: f.hints, num: f.num, text: f.text, countries: f.countries };
+  state.filterUi[state.uiKind] = { keys: f.keys, props: f.props, cats: f.cats, num: f.num, text: f.text, countries: f.countries };
 }
 
 function switchFilterUi(k) {
