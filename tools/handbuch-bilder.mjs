@@ -65,6 +65,16 @@ async function nav(url, wait = 6000) {
   await send('Page.navigate', { url });
   await sleep(wait);
 }
+async function drag(x0, y0, x1, y1, wait = 1500) {
+  await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: x0, y: y0 });
+  await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: x0, y: y0, button: 'left', clickCount: 1 });
+  for (let k = 1; k <= 8; k++) {
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: x0 + ((x1 - x0) * k) / 8, y: y0 + ((y1 - y0) * k) / 8, button: 'left', buttons: 1 });
+    await sleep(50);
+  }
+  await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: x1, y: y1, button: 'left', clickCount: 1 });
+  await sleep(wait);
+}
 async function click(x, y, wait = 1500) {
   for (const type of ['mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 });
   await sleep(wait);
@@ -196,6 +206,15 @@ try {
   await click(860, 520, 2000);
   await shot('ueberlappung');
   await closePopups();
+
+  // 4b) Gebiet: Kreis um einen Punkt ziehen
+  for (let z = 0; z < 3; z++) await ev("document.querySelector('.maplibregl-ctrl-zoom-out').click();", 700);
+  await sleep(2500);
+  await ev("document.getElementById('area-circle').click();", 400);
+  await drag(880, 520, 1060, 520, 2500);
+  await ev("document.querySelector('.area-box').scrollIntoView({ block: 'center' });", 500);
+  await shot('gebiet-kreis');
+  await ev("document.getElementById('area-clear').click();", 1000);
 
   // 5) Hervorheben nach Art und gesammelt entfernen, dann prüfen
   await ev("document.querySelector('#filters input[value=ctr]').click();", 1500);

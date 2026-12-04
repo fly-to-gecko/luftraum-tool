@@ -7,6 +7,7 @@ import * as maplibregl from '../vendor/maplibre-gl-6.20.0/maplibre-gl.mjs';
 import { colorCategory, CATEGORY_STYLE } from '../core/categories.js';
 import { bbox } from '../core/fingerprint.js';
 import { airportGroup, AIRPORT_GROUPS } from '../core/airports.js';
+import { circleArea, rectArea, distanceKm, areaPolygon, describeArea, destination } from '../core/area.js';
 
 const OSM_ATTR = '© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>-Mitwirkende';
 
@@ -58,6 +59,7 @@ export class AirspaceMap {
     const sources = {
       airspaces: { type: 'geojson', data: empty(), attribution: AIP_ATTR },
       airports: { type: 'geojson', data: empty(), attribution: AIP_ATTR },
+      area: { type: 'geojson', data: empty() }, // gezeichnetes Gebiet (Kreis/Rechteck)
     };
     const layers = [];
     for (const [key, b] of Object.entries(BASEMAPS)) {
@@ -128,6 +130,13 @@ export class AirspaceMap {
       },
     );
 
+    layers.push(
+      { id: 'area-fill', type: 'fill', source: 'area', paint: { 'fill-color': '#d81b60', 'fill-opacity': 0.06 } },
+      { id: 'area-line', type: 'line', source: 'area', paint: { 'line-color': '#d81b60', 'line-width': 2.5, 'line-dasharray': [3, 2] } },
+      { id: 'area-center', type: 'circle', source: 'area', filter: ['==', ['geometry-type'], 'Point'],
+        paint: { 'circle-radius': 4, 'circle-color': '#d81b60', 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5 } },
+    );
+
     this.map = new maplibregl.Map({
       container,
       style: { version: 8, sources, layers },
@@ -144,6 +153,7 @@ export class AirspaceMap {
     this.map.once('style.load', () => this._resolveReady());
     this.map.once('load', () => this._resolveReady());
     this.map.on('click', (e) => {
+      if (this._drawing || Date.now() - (this._drawEnd ?? 0) < 300) return; // Klick gehört zum Zeichnen
       const layers = CLICK_LAYERS[this.kind].filter((l) => this.map.getLayoutProperty(l, 'visibility') !== 'none');
       // Punkte sind klein: um den Klick herum ein paar Pixel Spielraum
       const pad = this.kind === 'airport' ? 6 : 0;
@@ -279,6 +289,94 @@ export class AirspaceMap {
       b = b ? [Math.min(b[0], x[0]), Math.min(b[1], x[1]), Math.max(b[2], x[2]), Math.max(b[3], x[3])] : x;
     }
     if (b) this.map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: 30, duration: 0 });
+  }
+
+  /** Gebiet anzeigen (oder mit null entfernen), mit Größe als Beschriftung am Rand. */
+  showArea(area) {
+    const m = this.map;
+    const features = [];
+    if (area) {
+      features.push({ type: 'Feature', geometry: areaPolygon(area), properties: {} });
+      if (area.type === 'circle') features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: area.center }, properties: {} });
+    }
+    m.getSource('area')?.setData({ type: 'FeatureCollection', features });
+    if (!area) {
+      this._areaLabel?.remove();
+      this._areaLabel = null;
+      return;
+    }
+    const at = area.type === 'circle' ? destination(area.center, area.radiusKm, 90) : [area.east, area.north];
+    if (!this._areaLabel) {
+      const el = document.createElement('div');
+      el.className = 'area-label';
+      this._areaLabel = new maplibregl.Marker({ element: el, anchor: 'left', offset: [8, 0] });
+    }
+    this._areaLabel.getElement().textContent = describeArea(area);
+    this._areaLabel.setLngLat(at).addTo(m);
+  }
+
+  /**
+   * Gebiet mit der Maus ziehen: Kreis = Mittelpunkt drücken, Radius ziehen; Rechteck = Ecke drücken, Gegenecke ziehen.
+   * Esc bricht ab. @param {'circle'|'rect'} shape
+   * @param {{ onDone: (area: object|null) => void }} cb  null = abgebrochen
+   */
+  startDraw(shape, { onDone }) {
+    const m = this.map;
+    this.stopDraw();
+    this.closePopup();
+    const canvas = m.getCanvasContainer();
+    canvas.style.cursor = 'crosshair';
+    m.dragPan.disable();
+    m.boxZoom.disable();
+    let start = null;
+    let area = null;
+    const make = (lngLat) => {
+      const p = [lngLat.lng, lngLat.lat];
+      return shape === 'circle' ? circleArea(start, distanceKm(start, p)) : rectArea(start, p);
+    };
+    const down = (e) => {
+      if (e.originalEvent.button !== 0) return;
+      e.preventDefault();
+      start = [e.lngLat.lng, e.lngLat.lat];
+      this._drawing = true;
+    };
+    const move = (e) => {
+      if (!start) return;
+      area = make(e.lngLat);
+      this.showArea(area);
+    };
+    const up = (e) => {
+      if (!start) return;
+      area = make(e.lngLat);
+      const tiny = shape === 'circle' ? area.radiusKm < 0.5 : area.east - area.west < 1e-3 || area.north - area.south < 1e-3;
+      finish(tiny ? null : area);
+    };
+    const key = (e) => { if (e.key === 'Escape') finish(null); };
+    const finish = (result) => {
+      this.stopDraw();
+      onDone(result);
+    };
+    m.on('mousedown', down);
+    m.on('mousemove', move);
+    m.on('mouseup', up);
+    document.addEventListener('keydown', key);
+    this._stopDraw = () => {
+      m.off('mousedown', down);
+      m.off('mousemove', move);
+      m.off('mouseup', up);
+      document.removeEventListener('keydown', key);
+      canvas.style.cursor = '';
+      m.dragPan.enable();
+      m.boxZoom.enable();
+      this._drawing = false;
+      this._drawEnd = Date.now();
+    };
+  }
+
+  stopDraw() {
+    const s = this._stopDraw;
+    this._stopDraw = null;
+    s?.();
   }
 
   popup(lngLat, element) {

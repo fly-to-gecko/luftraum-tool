@@ -153,6 +153,22 @@
         <label class="field"><span id="text-filter-label">Name enthält</span>
           <input id="name-search" type="search" placeholder="z. B. LSR, Zürich">
         </label>
+        <div class="area-box">
+          <div class="k">Gebiet auf der Karte</div>
+          <div class="row buttons">
+            <button id="area-circle" type="button" aria-pressed="false" title="Mittelpunkt (z. B. Heimatflugplatz) drücken und den Radius ziehen">◯ Kreis ziehen</button>
+            <button id="area-rect" type="button" aria-pressed="false" title="Eine Ecke drücken und zur Gegenecke ziehen">▭ Rechteck ziehen</button>
+            <button id="area-clear" type="button" class="small-btn" hidden>Gebiet löschen</button>
+          </div>
+          <div id="area-info" class="hint"></div>
+          <label class="field" id="area-radius-row" hidden>Radius (km)
+            <input id="area-radius" type="number" min="1" step="1">
+          </label>
+          <div class="row buttons" id="area-actions" hidden>
+            <button id="area-keep" type="button" class="danger" title="Wie „Nur diese behalten“: alles außerhalb wird entfernt">Nur Gebiet behalten</button>
+            <button id="area-remove" type="button" class="danger" title="Wie „Alle entfernen“: alles im Gebiet wird entfernt">Gebiet entfernen</button>
+          </div>
+        </div>
         <div class="row buttons">
           <button id="btn-hl-clear" type="button">Filter zurücksetzen</button>
           <button id="btn-review" type="button" aria-pressed="false" title="Alle entfernten Lufträume dieses Stands zur letzten Kontrolle zeigen">Entfernte prüfen</button>
@@ -320,6 +336,8 @@
         <li>Oben links wählst du den <b>Bearbeitungsstand</b>: Lufträume oder Flugplätze, beliebig viele Stände.</li>
         <li>Unter <b>Hervorheben</b> nach Art, Land, Höhe oder Name filtern und die Treffer gesammelt entfernen –
           oder einzeln auf der Karte anklicken.</li>
+        <li><b>Gebiet:</b> „Kreis ziehen“ (Mittelpunkt drücken, Radius in km ziehen) oder „Rechteck ziehen“, dann
+          „Nur Gebiet behalten“ oder „Gebiet entfernen“.</li>
         <li>Entfernte lassen sich jederzeit wiederherstellen; <b>„Entfernte prüfen“</b> zeigt alle zur Kontrolle.</li>
         <li>Nach einem Karten-Update zeigt <b>Änderungen</b>, was neu, geändert oder weggefallen ist. Neue Einträge sind
           automatisch in allen Ständen – mit „Neue hervorheben“ und „Alle entfernen“ räumst du sie gesammelt aus.</li>

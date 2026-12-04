@@ -23,6 +23,7 @@ import {
   CUSTOM_COUNTRY, emptyCustom, parseCustom, customItems, addImport, removeImport, parseOpenAir, parseCup, parseCupx, picNames, findPic, waypointFacets, categoryLabel,
 } from '../core/custom.js';
 import { airacCycle, cyclesStartedSince } from '../core/airac.js';
+import { circleArea, parseArea, describeArea, itemsInArea } from '../core/area.js';
 import { EUROPE, STANDARD_COUNTRIES, countryName } from '../core/countries.js';
 import {
   DEFAULT_EXPORT, emptyDecisions, parseDecisions, getSelection, addSelection, updateSelectionMeta,
@@ -53,6 +54,8 @@ const state = {
   suggestions: { matches: [], unmatched: [], notLoaded: 0 },
   review: false,        // „Entfernte prüfen“ aktiv
   hlCountries: new Set(), // Länderfilter beim Hervorheben (leer = alle)
+  area: null,             // gezeichnetes Gebiet (Kreis/Rechteck) als Filter, gilt für beide Arten
+  areaCache: null,        // { key, hits } – Treffer im Gebiet für die aktive Art
   filterUi: {},         // gemerkte Filtereinstellungen je Art (airspace/airport)
   uiKind: 'airspace',   // Art, für die die Filter-Oberfläche gerade aufgebaut ist
   extDirs: new Map(),   // Stand-ID → Ordner außerhalb des XCSoar-Ordners (nur dieser Browser)
@@ -494,7 +497,7 @@ async function switchSelection(id) {
   const before = kind();
   state.activeId = getSelection(state.decisions, id).id;
   settings.set('activeSelection', state.activeId);
-  if (kind() !== before) switchFilterUi(kind());
+  if (kind() !== before) { switchFilterUi(kind()); renderArea(); }
   await redrawMap();
   renderAll();
   setStatus($('export-status'), '');
@@ -1469,8 +1472,19 @@ function switchFilterUi(k) {
 }
 
 /** Treffer berechnen: normale Filter oder – bei „Entfernte prüfen“ – alle entfernten. */
+/** Einträge der aktiven Art im gezeichneten Gebiet (zwischengespeichert). */
+function areaHits() {
+  if (!state.area) return null;
+  const list = items();
+  const key = `${kind()}|${list.length}|${JSON.stringify(state.area)}`;
+  if (state.areaCache?.key !== key) state.areaCache = { key, hits: itemsInArea(list, state.area) };
+  return state.areaCache.hits;
+}
+
 function computeHits() {
   let filtered = K().highlight(items(), currentFilter());
+  const inArea = areaHits();
+  if (inArea) filtered = filtered ? new Set([...filtered].filter((i) => inArea.has(i))) : inArea;
   const only = changeSet();
   if (only) filtered = filtered ? new Set([...filtered].filter((i) => only.has(i))) : only;
   if (state.review) {
@@ -1482,6 +1496,48 @@ function computeHits() {
   } else {
     state.hits = filtered;
   }
+}
+
+// ---- Gebiet (Kreis/Rechteck) ----------------------------------------------------
+
+function renderArea() {
+  const a = state.area;
+  map.showArea(a);
+  $('area-clear').hidden = !a;
+  $('area-actions').hidden = !a;
+  $('area-radius-row').hidden = a?.type !== 'circle';
+  if (a?.type === 'circle' && document.activeElement !== $('area-radius')) $('area-radius').value = a.radiusKm;
+  if (!$('area-info').dataset.drawing) {
+    $('area-info').textContent = a
+      ? `${describeArea(a)}. ${K().many} darin sind hervorgehoben (zusammen mit den übrigen Filtern).`
+      : 'Z. B. Kreis um den Heimatflugplatz: Mittelpunkt drücken, Radius ziehen.';
+  }
+}
+
+function setArea(area) {
+  state.area = area;
+  settings.set('area', area);
+  renderArea();
+  applyHighlight();
+}
+
+function drawArea(shape) {
+  const btn = $(shape === 'circle' ? 'area-circle' : 'area-rect');
+  if (btn.getAttribute('aria-pressed') === 'true') { map.stopDraw(); return; }
+  for (const b of ['area-circle', 'area-rect']) $(b).setAttribute('aria-pressed', String($(b) === btn));
+  const info = $('area-info');
+  info.dataset.drawing = '1';
+  info.textContent = shape === 'circle'
+    ? 'Auf der Karte den Mittelpunkt drücken und mit gedrückter Maustaste den Radius ziehen. Esc bricht ab.'
+    : 'Auf der Karte eine Ecke drücken und mit gedrückter Maustaste zur Gegenecke ziehen. Esc bricht ab.';
+  map.startDraw(shape, {
+    onDone: (area) => {
+      for (const b of ['area-circle', 'area-rect']) $(b).setAttribute('aria-pressed', 'false');
+      delete info.dataset.drawing;
+      if (area) setArea(area);
+      else renderArea(); // abgebrochen: altes Gebiet wieder zeigen
+    },
+  });
 }
 
 function applyHighlight() {
@@ -1502,6 +1558,8 @@ function toggleReview({ silent = false } = {}) {
   // Im Prüfmodus sind nur „Alle zurückholen“ sinnvoll – „Nur diese behalten“ würde alles andere entfernen
   $('bulk-remove').disabled = state.review;
   $('bulk-keep').disabled = state.review;
+  $('area-keep').disabled = state.review;
+  $('area-remove').disabled = state.review;
   toggleCountryMenu(false);
   if (!silent) applyHighlight();
 }
@@ -1707,7 +1765,19 @@ function buildControls() {
     e.target.value = '';
     if (f) loadStand(f);
   });
+  $('area-circle').addEventListener('click', () => drawArea('circle'));
+  $('area-rect').addEventListener('click', () => drawArea('rect'));
+  $('area-clear').addEventListener('click', () => setArea(null));
+  $('area-radius').addEventListener('change', () => {
+    const r = Number($('area-radius').value);
+    if (state.area?.type === 'circle' && r > 0) setArea(circleArea(state.area.center, r));
+  });
+  $('area-keep').addEventListener('click', () => bulk('keep'));
+  $('area-remove').addEventListener('click', () => bulk('remove'));
+  state.area = parseArea(settings.get('area', null));
+  map.ready.then(renderArea);
   $('btn-hl-clear').addEventListener('click', () => {
+    if (state.area) { state.area = null; settings.set('area', null); renderArea(); }
     for (const i of document.querySelectorAll('#filters input')) i.checked = false;
     $('max-lower').value = '';
     $('name-search').value = '';

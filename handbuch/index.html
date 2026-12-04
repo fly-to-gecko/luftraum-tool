@@ -10,7 +10,7 @@
 <body>
 <nav id="toc" aria-label="Inhaltsverzeichnis">
   <a class="brand" href="#top"><img src="../app/icons/icon.svg" alt="" width="28" height="28"> Luftraum-Tool</a>
-  <p class="toc-sub">Handbuch · Stand Version 0.10</p>
+  <p class="toc-sub">Handbuch · Stand Version 0.11</p>
   <ol>
     <li><a href="#ueberblick">Was das Tool macht</a></li>
     <li><a href="#voraussetzungen">Was du brauchst</a></li>
@@ -20,7 +20,7 @@
     <li><a href="#oberflaeche">Die Oberfläche</a></li>
     <li><a href="#ansehen">Lufträume ansehen</a></li>
     <li><a href="#entfernen">Entfernen und wiederherstellen</a></li>
-    <li><a href="#hervorheben">Hervorheben und Sammelaktionen</a></li>
+    <li><a href="#hervorheben">Hervorheben, Gebiet, Sammelaktionen</a></li>
     <li><a href="#staende">Bearbeitungsstände</a></li>
     <li><a href="#aktualisieren">Karten aktualisieren</a></li>
     <li><a href="#flugplaetze">Flugplätze</a></li>
@@ -262,6 +262,30 @@
     <figure><img src="bilder/hervorheben-ctr.webp" alt="Filter Kontrollzonen" loading="lazy" width="1400" height="1000">
       <figcaption>Filter „Kontrollzonen (CTR)“</figcaption></figure>
   </div>
+  <h3 id="gebiet">Gebiet auf der Karte (Kreis oder Rechteck)</h3>
+  <p>Statt nach Art oder Name kannst du ein <b>Gebiet</b> auf die Karte ziehen – z. B. einen Kreis um den
+    Heimatflugplatz:</p>
+  <ol>
+    <li>Unter Hervorheben <b>„◯ Kreis ziehen“</b> klicken.</li>
+    <li>Auf der Karte den <b>Mittelpunkt drücken</b> und mit gedrückter Maustaste nach außen ziehen. Der Radius steht
+      dabei in km am Kreis.</li>
+    <li>Loslassen – alles im Kreis ist hervorgehoben. Den Radius kannst du danach im Feld <b>„Radius (km)“</b> genau
+      einstellen.</li>
+  </ol>
+  <p><b>„▭ Rechteck ziehen“</b> geht genauso: eine Ecke drücken und zur Gegenecke ziehen; die Größe steht als
+    „Breite × Höhe km“ daneben. Esc bricht das Zeichnen ab.</p>
+  <figure><img src="bilder/gebiet-kreis.webp" alt="Kreis um einen Punkt mit Radius in km" loading="lazy" width="1400" height="1000">
+    <figcaption>Gezogener Kreis mit Radius; die Lufträume darin sind hervorgehoben</figcaption></figure>
+  <ul>
+    <li><b>Nur Gebiet behalten</b> entfernt alles außerhalb, <b>Gebiet entfernen</b> alles innerhalb (wie die
+      Sammelaktionen unten).</li>
+    <li>Ein <b>Luftraum</b> zählt zum Gebiet, sobald er es <b>berührt</b> – auch große Lufträume, die nur teilweise
+      hineinragen. Flugplätze und Wegpunkte zählen, wenn sie darin liegen.</li>
+    <li>Das Gebiet wirkt <b>zusammen mit den anderen Filtern</b>: z. B. Kreis + „Kontrollzonen (CTR)“ = nur die CTR im
+      Kreis.</li>
+    <li>Es gilt für Lufträume und Flugplätze gleichermaßen und bleibt gespeichert, bis du „Gebiet löschen“ oder
+      „Filter zurücksetzen“ drückst. Die Karte lässt sich mit dem Gebiet weiter verschieben und zoomen.</li>
+  </ul>
   <h3>Sammelaktionen</h3>
   <table>
     <tr><th>Knopf</th><th>Wirkung im aktuellen Stand</th></tr>
@@ -512,6 +536,7 @@ image=waypoints/openaip-flugplaetze-bilder/l1.jpg</pre>
   <h3>Saisonstart: übersichtliche Luftraumdatei</h3>
   <ol>
     <li>Länder wählen, Karten laden.</li>
+    <li>Kreis um den Heimatflugplatz ziehen (z. B. 150 km) → „Nur Gebiet behalten“; „Filter zurücksetzen“.</li>
     <li>Hervorheben: Untergrenze höchstens z. B. <code>10000</code> eingeben, „Nur diese behalten“ – alles, was höher
       beginnt, ist raus.</li>
     <li>„Filter zurücksetzen“, dann z. B. „TRA / TSA / MTA“ anhaken und „Alle entfernen“, falls du sie nicht brauchst.</li>

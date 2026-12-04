@@ -2,11 +2,11 @@
 
 Lufträume mehrerer Länder von [openAIP](https://www.openaip.net) laden, auf einer Karte auswählen und bereinigen und als OpenAir-Datei für XCSoar exportieren.
 
-**Stand: Beta 0.10** – PC-Anwendung im Browser (Chrome, Edge oder anderer Chromium-Browser). Die Android-App (Phase 3) ist vorerst zurückgestellt.
+**Stand: Beta 0.11** – PC-Anwendung im Browser (Chrome, Edge oder anderer Chromium-Browser). Die Android-App (Phase 3) ist vorerst zurückgestellt.
 
 - Länder laden, Karte (OpenTopoMap, OSM oder Satellit), Klick-Info mit Auswahlliste bei Überlappung
 - Entfernen/Wiederherstellen (CTR nur mit Rückfrage), Liste der entfernten Lufträume
-- Hervorheben nach Typ/Klasse, Untergrenze und Name
+- Hervorheben nach Typ/Klasse, Untergrenze und Name, oder nach Gebiet: Kreis (Mittelpunkt + Radius in km) oder Rechteck auf der Karte ziehen, dann „Nur Gebiet behalten“ oder „Gebiet entfernen“
 - **Bearbeitungsstände:** mehrere Auswahlen aus denselben Daten, jede mit eigener Löschliste und eigener Datei (z. B. Hauptdatei ohne Sperrgebiete + `sperrgebiete.txt`)
 - Sammelaktionen: Hervorgehobene entfernen / nur Hervorgehobene behalten / zurückholen
 - Details mit Frequenzen, Transpondercode, Aktivierung, Betriebszeit, Bemerkungen; Export schreibt `AF`/`AG`/`AX` für XCSoar
@@ -71,6 +71,7 @@ core/      reines JavaScript ohne Oberfläche, läuft im Browser, in der Android
   fingerprint.js / decisions.js  Bearbeitungsstände, Löschlisten mit Fingerabdruck
   match.js      alte Löschungen in neuen Daten wiederfinden (Vorschläge)
   diff.js       Änderungen zwischen zwei Datenständen
+  area.js       Gebiet (Kreis/Rechteck): Größe in km, berührt/liegt darin
   custom.js     eigene OpenAir-/CUP-/CUPX-Dateien einlesen (Kreisbögen, Höhen, CSV)
   zip.js        ZIP lesen/schreiben für CUPX (auch zwei aneinandergehängte Archive)
   countries.js  Länderliste Europa
