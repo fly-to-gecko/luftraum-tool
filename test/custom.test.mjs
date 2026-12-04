@@ -128,3 +128,24 @@ test('Importe: gleiche Datei ersetzt, Löschen', () => {
   assert.equal(customItems(c, 'airspace').length, 0);
   assert.equal(removeImport(c, c.imports[0].id).imports.length, 0);
 });
+
+test('Wegpunkt-Kategorien und Hinweise (Außenlandefeld-Katalog)', async () => {
+  const { waypointInfo, waypointFacets } = await import('../core/custom.js');
+  const { highlightAirports } = await import('../core/airports.js');
+  const cup = `name,code,country,lat,lon,elev,style,rwdir,rwlen,rwwidth,freq,desc
+"Aichelberg (Kat B 2023)","AICH0794",DE,4840.008N,00831.116E,800m,3,320,350m,0m,,"Vorsicht! Wiese, Leitung(en), Modellflugplatz mit Zaun!"
+"Aichhalden (Kat A 2022)","AICH0735",DE,4838.739N,00832.630E,760m,3,020,0m,0m,,"Feld"
+"Admont (Kat A 2022)","ADMO0363",AT,4734.994N,01427.156E,630m,3,090,450m,100m,,"Wiese, Breite 100m, Leitung(en), Keine Zufahrt"
+"Burg",BURG,DE,4705.000N,00815.000E,600m,16,,,,,""
+`;
+  const { items } = parseCup(cup, { file: 'wiesen.cup' });
+  assert.deepEqual(waypointInfo(items[0]), { category: 'B', year: 2023, hints: ['Vorsicht!', 'Wiese', 'Leitung(en)', 'Modellflugplatz mit Zaun!'] });
+  assert.deepEqual(waypointInfo(items[2]).hints, ['Wiese', 'Leitung(en)', 'Keine Zufahrt']);
+  assert.equal(waypointInfo(items[3]).category, null);
+  const f = waypointFacets(items);
+  assert.deepEqual(f.categories, [['A', 2], ['B', 1], ['–', 1]]);
+  assert.deepEqual(f.hints, [['Leitung(en)', 2], ['Wiese', 2]]);
+  assert.deepEqual([...highlightAirports(items, { cats: ['B'] })], [0]);
+  assert.deepEqual([...highlightAirports(items, { cats: ['A'], hints: ['Leitung(en)'] })], [2]);
+  assert.deepEqual([...highlightAirports(items, { cats: ['–'] })], [3]);
+});

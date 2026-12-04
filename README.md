@@ -17,7 +17,7 @@ Lufträume mehrerer Länder von [openAIP](https://www.openaip.net) laden, auf ei
 - Zielordner je Bearbeitungsstand wählbar: Unterordner im XCSoar-Ordner (gilt auf allen Geräten) oder ein Ordner außerhalb (nur in diesem Browser gemerkt)
 - Hinweis auf neue Karten: beim Start (höchstens 1× pro Tag) oder per Knopf kurze Nachfrage bei openAIP je Land, ob es seit dem eigenen Datenstand Änderungen gibt; dazu Hinweis auf neue AIRAC-Zyklen
 - Export als OpenAir in `airspace/` des XCSoar-Ordners
-- **Eigene Lufträume und Wegpunkte** (ab 0.8): OpenAir-Dateien (.txt) und SeeYou-Wegpunkte (.cup) importieren; sie erscheinen auf der Karte, lassen sich je Bearbeitungsstand entfernen und werden mit ihrem Originaltext in die Dateien geschrieben
+- **Eigene Lufträume und Wegpunkte** (ab 0.8): OpenAir-Dateien (.txt) und SeeYou-Wegpunkte (.cup) importieren; sie erscheinen auf der Karte, lassen sich je Bearbeitungsstand entfernen und werden mit ihrem Originaltext in die Dateien geschrieben. Bei Wegpunkt-Katalogen (z. B. Außenlandefelder) filtert das Tool nach Kategorie aus dem Namen („Kat A 2022“) und nach Hinweisen aus der Beschreibung (Leitung(en), Unebenheiten …)
 
 ## Benutzung
 

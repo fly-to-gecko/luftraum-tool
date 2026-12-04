@@ -19,7 +19,7 @@ import { findMatches } from '../core/match.js';
 import { diffItems, mergeChanges, countChanges, CHANGES_FORMAT } from '../core/diff.js';
 import { writeOpenAir } from '../core/openair.js';
 import {
-  CUSTOM_COUNTRY, emptyCustom, parseCustom, customItems, addImport, removeImport, parseOpenAir, parseCup,
+  CUSTOM_COUNTRY, emptyCustom, parseCustom, customItems, addImport, removeImport, parseOpenAir, parseCup, waypointFacets,
 } from '../core/custom.js';
 import { airacCycle, cyclesStartedSince } from '../core/airac.js';
 import { EUROPE, STANDARD_COUNTRIES, countryName } from '../core/countries.js';
@@ -376,6 +376,11 @@ async function setSnapshot(snapshot, { zoom = false } = {}) {
     airspace: new Map(state.airspaces.map((a, i) => [a._id, i])),
     airport: new Map(state.airports.map((a, i) => [a._id, i])),
   };
+  // Kategorien/Hinweise eigener Wegpunkte hängen an den Daten → Flugplatz-Filter neu aufbauen
+  if (state.uiKind === 'airport') {
+    rememberFilterUi();
+    buildFilterUi('airport');
+  }
   await redrawMap();
   if (zoom) map.zoomToAll();
   renderAll();
@@ -1246,6 +1251,8 @@ function currentFilter() {
   return {
     keys: [...document.querySelectorAll('#filters input[data-group=type]:checked')].map((i) => i.value),
     props: [...document.querySelectorAll('#filters input[data-group=prop]:checked')].map((i) => i.value),
+    cats: [...document.querySelectorAll('#filters input[data-group=cat]:checked')].map((i) => i.value),
+    hints: [...document.querySelectorAll('#filters input[data-group=hint]:checked')].map((i) => i.value),
     countries: [...state.hlCountries],
     num: num === '' ? null : Number(num),
     text: $('name-search').value,
@@ -1255,14 +1262,22 @@ function currentFilter() {
 /** Filter-Oberfläche für eine Art aufbauen (Typ-Filter, Zahlen- und Textfeld, Legende). */
 function buildFilterUi(k) {
   const saved = state.filterUi[k] ?? (k === 'airspace' ? { keys: settings.get('filter', { keys: [] }).keys } : {});
+  const savedOf = { prop: saved.props, cat: saved.cats, hint: saved.hints };
   const box = (f, group) => h('label', {}, h('input', {
-    type: 'checkbox', value: f.key, 'data-group': group, checked: (group === 'prop' ? saved.props : saved.keys)?.includes(f.key),
+    type: 'checkbox', value: f.key, 'data-group': group, checked: (savedOf[group] ?? saved.keys)?.includes(f.key),
     onchange: applyHighlight,
   }), f.label);
   if (k === 'airport') {
+    // Eigene Wegpunkte (z. B. Außenlandefeld-Kataloge): Kategorie aus dem Namen, Hinweise aus der Beschreibung
+    const { categories, hints } = waypointFacets(state.airports);
+    const count = (label, n) => [label, ' ', h('span', { class: 'meta' }, `(${n})`)];
     $('filters').replaceChildren(
       h('div', { class: 'group-head' }, 'Platzarten (eine davon)'), ...AIRPORT_TYPE_FILTERS.map((f) => box(f, 'type')),
-      h('div', { class: 'group-head' }, 'Eigenschaften (alle angehakten)'), ...AIRPORT_PROP_FILTERS.map((f) => box(f, 'prop')));
+      h('div', { class: 'group-head' }, 'Eigenschaften (alle angehakten)'), ...AIRPORT_PROP_FILTERS.map((f) => box(f, 'prop')),
+      categories.length ? h('div', { class: 'group-head' }, 'Eigene Wegpunkte: Kategorie (eine davon)') : null,
+      ...categories.map(([c, n]) => box({ key: c, label: count(c === '–' ? 'ohne Kategorie' : `Kat ${c}`, n) }, 'cat')),
+      hints.length ? h('div', { class: 'group-head' }, 'Eigene Wegpunkte: Hinweis in der Beschreibung (einer davon)') : null,
+      ...hints.map(([x, n]) => box({ key: x, label: count(x, n) }, 'hint')));
     $('legend').replaceChildren(...Object.values(AIRPORT_GROUPS).map((c) =>
       h('span', {}, h('i', { style: `background:${c.color};border-radius:50%;width:10px` }), c.label)));
   } else {
@@ -1281,9 +1296,13 @@ function buildFilterUi(k) {
 }
 
 /** Beim Wechsel zwischen Luftraum- und Flugplatz-Stand: Filter je Art merken und tauschen. */
-function switchFilterUi(k) {
+function rememberFilterUi() {
   const f = currentFilter();
-  state.filterUi[state.uiKind] = { keys: f.keys, props: f.props, num: f.num, text: f.text, countries: f.countries };
+  state.filterUi[state.uiKind] = { keys: f.keys, props: f.props, cats: f.cats, hints: f.hints, num: f.num, text: f.text, countries: f.countries };
+}
+
+function switchFilterUi(k) {
+  rememberFilterUi();
   if (state.review) toggleReview({ silent: true });
   state.changeHl = null;
   buildFilterUi(k);

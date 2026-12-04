@@ -2,7 +2,7 @@
 // Quelle der Aufzählungen: openAIP Core API, airport-schema.json.
 
 import { countriesOf } from './snapshot.js';
-import { CUP_STYLES as CUP_STYLE_NAMES } from './custom.js';
+import { CUP_STYLES as CUP_STYLE_NAMES, waypointInfo } from './custom.js';
 
 /** openAIP-Platzart → Anzeige und Gruppe. */
 export const AIRPORT_TYPES = Object.freeze({
@@ -183,7 +183,8 @@ export const AIRPORT_PROP_FILTERS = Object.freeze([
 
 /**
  * @param {object[]} airports
- * @param {{ keys?: string[], props?: string[], countries?: string[], minRunwayM?: number|null, text?: string }} f
+ * @param {{ keys?: string[], props?: string[], countries?: string[], minRunwayM?: number|null, text?: string,
+ *   cats?: string[], hints?: string[] }} f  cats/hints: nur eigene Wegpunkte (Kategorie, Hinweis – je eine davon)
  * @returns {Set<number>|null}
  */
 export function highlightAirports(airports, f = {}) {
@@ -192,7 +193,9 @@ export function highlightAirports(airports, f = {}) {
   const countries = new Set(f.countries ?? []);
   const minLen = Number.isFinite(f.minRunwayM) ? f.minRunwayM : null;
   const text = f.text?.trim().toLowerCase() || '';
-  if (!types.length && !props.length && !countries.size && minLen === null && !text) return null;
+  const cats = new Set(f.cats ?? []);
+  const hints = new Set(f.hints ?? []);
+  if (!types.length && !props.length && !countries.size && minLen === null && !text && !cats.size && !hints.size) return null;
   const hits = new Set();
   airports.forEach((a, i) => {
     if (types.length && !types.some((t) => t(a))) return;
@@ -200,6 +203,12 @@ export function highlightAirports(airports, f = {}) {
     if (countries.size && !countriesOf(a).some((c) => countries.has(c))) return;
     if (minLen !== null && longestRunwayM(a) < minLen) return;
     if (text && !`${a.name ?? ''} ${a.icaoCode ?? ''}`.toLowerCase().includes(text)) return;
+    if (cats.size || hints.size) {
+      if (!a.custom) return;
+      const info = waypointInfo(a);
+      if (cats.size && !cats.has(info.category ?? '–')) return;
+      if (hints.size && !info.hints.some((x) => hints.has(x))) return;
+    }
     hits.add(i);
   });
   return hits;

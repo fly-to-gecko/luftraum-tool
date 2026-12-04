@@ -5,5 +5,6 @@
 // 0.6 Flugplätze (openAIP → SeeYou .cup) mit Filtern, Ständen und Vorschlägen wie bei Lufträumen; 0.6.1 Zielordner je Stand; 0.6.2 Warnung bei Unterordner als Hauptordner; 0.6.3 Satellitenkarte; 0.6.4 installierbar als App (Manifest, Symbol); 0.6.5 deutlicher Hinweis, wenn die Ordnerfreigabe nach Neustart fehlt; 0.6.6 Browser-Hinweis nennt Edge/Firefox/Safari, Knopf „Anleitung“; 0.6.7 Haftungshinweis beim ersten Start, Datenschutz, Hinweis in der OpenAir-Datei; 0.6.8 XCSoar-Menüpfad in der Export-Meldung wie in der Anleitung; 0.6.9 Hinweis „Entwickelt von Nadja“ mit Logo und GitHub-Link; 0.6.10 nur Vorname; 0.6.11 CUP-Beschreibung ohne Doppelungen, weitere Frequenzen (ohne Ground), Pistenpaare korrekt; 0.6.12 Platzfrequenz mit Rufnamen in der Beschreibung.
 // 0.7 Änderungen nach Karten-Update: neu/geändert/weggefallen, Re-Importe erkannt, „Neue hervorheben“; 0.7.1 CUP-Beschreibung ohne Nebenpisten (mehr Platz für Frequenzen); 0.7.2 Hauptpiste mit Kennung, Maßen und Belag in der Beschreibung.
 // 0.8 Eigene Lufträume (OpenAir) und Wegpunkte (CUP) importieren, je Stand behalten/entfernen, Export im Originaltext.
-export const APP_VERSION = '0.8.0';
+// 0.8.1 Filter für eigene Wegpunkte: Kategorie aus dem Namen (Kat A/B), Hinweise aus der Beschreibung.
+export const APP_VERSION = '0.8.1';
 export const APP_STAGE = 'Beta';

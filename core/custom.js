@@ -397,3 +397,53 @@ export function removeImport(custom, id) {
 }
 
 export const isCustom = (a) => !!a?.custom;
+
+// ---- Merkmale eigener Wegpunkte (z. B. Außenlandefeld-Kataloge) ---------------------
+
+const HINT_SKIP = /^(Breite\s*\d+\s*m|\d+(\.\d+)?\s*(m|ft)?)$/i;
+/** Mehrzahl zusammenfassen, damit „Feld“ und „Felder“ ein Filter sind. */
+const HINT_SAME = { Felder: 'Feld', Wiesen: 'Wiese' };
+
+/**
+ * Kategorie, Jahr und Hinweise eines eigenen Wegpunkts.
+ * Kategorie/Jahr aus dem Namen („Aarau (Kat A 2022)“), Hinweise aus der Beschreibung
+ * („Vorsicht! Wiese, Leitung(en), Unebenheiten“ → Vorsicht!, Wiese, Leitung(en), Unebenheiten).
+ * @returns {{ category: string|null, year: number|null, hints: string[] }}
+ */
+export function waypointInfo(a) {
+  const name = String(a?.name ?? '');
+  const cat = /\bKat(?:egorie)?\.?\s*([A-Z0-9]{1,2})\b(?:\s+((?:19|20)\d{2}))?/i.exec(name);
+  const hints = [];
+  for (let part of String(a?.custom?.cup?.desc ?? a?.remarks ?? '').split(/[,;]/)) {
+    part = part.trim().replace(/\.$/, '');
+    if (/^Vorsicht!?\s*/i.test(part)) {
+      hints.push('Vorsicht!');
+      part = part.replace(/^Vorsicht!?\s*/i, '');
+    }
+    if (!part || HINT_SKIP.test(part) || part.length > 40) continue;
+    part = part[0].toUpperCase() + part.slice(1);
+    hints.push(HINT_SAME[part] ?? part);
+  }
+  return { category: cat ? cat[1].toUpperCase() : null, year: cat?.[2] ? Number(cat[2]) : null, hints: [...new Set(hints)] };
+}
+
+/**
+ * Kategorien und häufige Hinweise aller eigenen Wegpunkte (für die Filter-Oberfläche).
+ * @returns {{ categories: [string, number][], hints: [string, number][] }} sortiert
+ */
+export function waypointFacets(items, { minCount = 2, maxHints = 16 } = {}) {
+  const cats = new Map();
+  const hints = new Map();
+  for (const a of items) {
+    if (!a.custom) continue;
+    const info = waypointInfo(a);
+    const c = info.category ?? '–';
+    cats.set(c, (cats.get(c) ?? 0) + 1);
+    for (const h of info.hints) hints.set(h, (hints.get(h) ?? 0) + 1);
+  }
+  const hasCat = [...cats.keys()].some((c) => c !== '–');
+  return {
+    categories: hasCat ? [...cats].sort(([x], [y]) => (x === '–') - (y === '–') || x.localeCompare(y)) : [],
+    hints: [...hints].filter(([, n]) => n >= minCount).sort(([x, n], [y, m]) => m - n || x.localeCompare(y, 'de')).slice(0, maxHints),
+  };
+}
