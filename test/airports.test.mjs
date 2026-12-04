@@ -46,7 +46,7 @@ test('CUP-Zeilen wie XCSoar sie erwartet', () => {
   const line = airportLine(amlikon);
   assert.equal(line.split(',').slice(0, 11).join(','),
     "\"AMLIKON 'R'\",\"LSPA\",CH,4734.100N,00902.800E,403.0m,4,093,700.0m,40.0m,120.130");
-  assert.match(line, /,"Segelfluggelände, Gras \| Start: Winde, F-Schlepp \| AD 120\.130"$/, 'Hauptpiste steht schon in der Tabelle');
+  assert.match(line, /,"Segelfluggelände \| Piste 09\/27: 700 × 40 m, Gras \| Start: Winde, F-Schlepp \| AD 120\.130"$/, 'Hauptpiste mit Maßen');
   assert.equal(airportLine(heli), '"Spital",,CH,4700.000N,00800.000E,,1,,,,,"Hubschrauberlandeplatz"');
   const { text, written, skipped } = writeCup([amlikon, heli, { _id: 'x', name: 'kaputt', geometry: null }]);
   assert.ok(text.startsWith(`${CUP_HEADER}\n`));
@@ -71,7 +71,7 @@ test('CUP-Beschreibung: keine Doppelungen, keine Nebenpisten, Frequenzen ohne Gr
   assert.deepEqual(describeRunways(stGallen), ['10/28: 1455 × 30 m, Asphalt', '10/28: 810 × 20 m, Gras']);
   const line = airportLine(stGallen);
   assert.match(line, /,099,1455\.0m,30\.0m,135\.430,/);
-  assert.match(line, /,"Flughafen\/Flugplatz IFR, Asphalt \| privat \| ST\. GALLEN TOWER 135\.430, ALPS RADAR 119\.925, GLD 120\.180, ATIS 123\.780"$/);
+  assert.match(line, /,"Flughafen\/Flugplatz IFR \| Piste 10\/28: 1455 × 30 m, Asphalt \| privat \| ST\. GALLEN TOWER 135\.430, ALPS RADAR 119\.925, GLD 120\.180, ATIS 123\.780"$/);
   // Nicht landbar (Hubschrauber): keine freq-Spalte, daher alle Frequenzen in der Beschreibung
   const h = { ...heli, runways: [rw('01', 10, 30, 30, 0)], frequencies: [{ value: '123.450', type: 14, name: 'TWR', primary: true }] };
   assert.match(airportLine(h), /,"Hubschrauberlandeplatz \| TWR 123\.450"$/);
