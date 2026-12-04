@@ -1,0 +1,633 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Handbuch – Luftraum-Tool für XCSoar</title>
+  <link rel="icon" href="../app/icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="handbuch.css">
+</head>
+<body>
+<nav id="toc" aria-label="Inhaltsverzeichnis">
+  <a class="brand" href="#top"><img src="../app/icons/icon.svg" alt="" width="28" height="28"> Luftraum-Tool</a>
+  <p class="toc-sub">Handbuch · Stand Version 0.10</p>
+  <ol>
+    <li><a href="#ueberblick">Was das Tool macht</a></li>
+    <li><a href="#voraussetzungen">Was du brauchst</a></li>
+    <li><a href="#oeffnen">Öffnen und installieren</a></li>
+    <li><a href="#erster-start">Erster Start</a></li>
+    <li><a href="#einrichten">Einrichten</a></li>
+    <li><a href="#oberflaeche">Die Oberfläche</a></li>
+    <li><a href="#ansehen">Lufträume ansehen</a></li>
+    <li><a href="#entfernen">Entfernen und wiederherstellen</a></li>
+    <li><a href="#hervorheben">Hervorheben und Sammelaktionen</a></li>
+    <li><a href="#staende">Bearbeitungsstände</a></li>
+    <li><a href="#aktualisieren">Karten aktualisieren</a></li>
+    <li><a href="#flugplaetze">Flugplätze</a></li>
+    <li><a href="#eigene">Eigene Lufträume und Wegpunkte</a></li>
+    <li><a href="#export">Dateien schreiben (Export)</a></li>
+    <li><a href="#xcsoar">In XCSoar einrichten</a></li>
+    <li><a href="#andere-geraete">Andere Geräte und ohne Sync</a></li>
+    <li><a href="#dateien">Dateien im XCSoar-Ordner</a></li>
+    <li><a href="#ablaeufe">Typische Abläufe</a></li>
+    <li><a href="#probleme">Probleme und Lösungen</a></li>
+    <li><a href="#begriffe">Begriffe</a></li>
+    <li><a href="#rechtliches">Haftung, Datenschutz, Lizenzen</a></li>
+  </ol>
+  <p class="toc-foot"><a href="../">← Zum Programm</a></p>
+</nav>
+
+<main id="top">
+<header class="title">
+  <h1>Luftraum-Tool – Handbuch</h1>
+  <p class="lead">Lufträume und Flugplätze von openAIP laden, auf einer Karte aussortieren und als Dateien für XCSoar
+    schreiben – dazu eigene Lufträume, Wegpunkte und Außenlandefelder mit Bildern.</p>
+  <p class="warn"><b>Beta – Nutzung auf eigene Gefahr.</b> Die erzeugten Dateien ersetzen nicht AIP, amtliche
+    ICAO-Karte und NOTAM. Entfernte Lufträume fehlen in XCSoar ohne Warnung. Mehr in <a href="#rechtliches">Abschnitt 21</a>.</p>
+</header>
+
+<!-- 1 -->
+<section id="ueberblick">
+  <h2><span class="num">1</span> Was das Tool macht</h2>
+  <p>XCSoar zeigt Lufträume aus einer <b>OpenAir-Datei</b> und Wegpunkte aus einer <b>CUP-Datei</b>. Fertige Dateien
+    enthalten oft viel mehr, als man braucht – Hunderte Sperr- und Gefahrengebiete, Lufträume weit oberhalb der
+    Arbeitshöhe. Das Luftraum-Tool hilft beim Aussortieren:</p>
+  <div class="flow" aria-label="Ablauf">
+    <div><b>openAIP</b><span>Lufträume und Flugplätze ganz Europas</span></div>
+    <div><b>Luftraum-Tool</b><span>im Browser: Karte, Filter, entfernen</span></div>
+    <div><b>XCSoar-Ordner</b><span>auf dem PC, <code>airspace/</code>, <code>waypoints/</code></span></div>
+    <div><b>Handy / Gerät</b><span>per Syncthing oder kopieren</span></div>
+  </div>
+  <ul>
+    <li><b>Laden:</b> Das Tool holt die Daten der gewählten Länder direkt bei openAIP und speichert sie als
+      Datenstand („Snapshot“) in deinem XCSoar-Ordner.</li>
+    <li><b>Aussortieren:</b> Auf der Karte entfernst du Lufträume oder Flugplätze einzeln oder gesammelt über Filter.
+      Das Tool merkt sich deine Löschliste und wendet sie auch auf spätere Kartenupdates an.</li>
+    <li><b>Mehrere Fassungen:</b> In <b>Bearbeitungsständen</b> hältst du verschiedene Auswahlen aus denselben Daten,
+      z. B. eine Hauptdatei und eine eigene Datei nur mit Sperrgebieten.</li>
+    <li><b>Schreiben:</b> Jeder Stand wird zu einer Datei: Lufträume als OpenAir in <code>airspace/</code>,
+      Flugplätze als SeeYou-CUP in <code>waypoints/</code>.</li>
+    <li><b>Eigenes dazu:</b> Eigene OpenAir-Lufträume, eigene Wegpunkte (CUP) und Außenlandefeld-Kataloge mit Bildern
+      (CUPX) lassen sich importieren und genauso bearbeiten.</li>
+  </ul>
+  <p>Das Programm läuft komplett in deinem Browser. Es gibt kein Konto beim Tool und keinen Server, der deine Daten
+    sieht: Alle Dateien liegen im gewählten Ordner auf deinem Rechner.</p>
+</section>
+
+<!-- 2 -->
+<section id="voraussetzungen">
+  <h2><span class="num">2</span> Was du brauchst</h2>
+  <ul>
+    <li><b>PC mit Google Chrome oder Microsoft Edge</b> (auch Chromium, Opera, Vivaldi). Nur diese Browser dürfen direkt
+      in einen Ordner schreiben. Firefox und Safari können das nicht; dort kommen die Dateien nur als Download.
+      In Brave ist die Funktion standardmäßig abgeschaltet.</li>
+    <li><b>Kostenloses Konto bei <a href="https://www.openaip.net" target="_blank" rel="noopener">openaip.net</a></b> –
+      daraus erzeugst du einen API-Schlüssel (<a href="#api-schluessel">5.2</a>).</li>
+    <li><b>Den XCSoar-Datenordner auf dem PC.</b> Am bequemsten wird er per
+      <a href="https://syncthing.net" target="_blank" rel="noopener">Syncthing</a> mit dem Handy abgeglichen; dann
+      landen neue Dateien automatisch in XCSoar. Ohne Sync kopierst du die Dateien selbst aufs Gerät
+      (<a href="#andere-geraete">Abschnitt 16</a>).</li>
+    <li>Internet beim Laden der Karten. Danach funktioniert das Programm auch offline mit dem letzten Datenstand
+      (nur die Hintergrundkarte braucht Netz).</li>
+  </ul>
+</section>
+
+<!-- 3 -->
+<section id="oeffnen">
+  <h2><span class="num">3</span> Öffnen und installieren</h2>
+  <h3>Online (empfohlen)</h3>
+  <p><a href="https://fly-to-gecko.github.io/luftraum-tool/">fly-to-gecko.github.io/luftraum-tool</a> in Chrome oder
+    Edge öffnen. Updates kommen automatisch; oben neben dem Titel steht die Version.</p>
+  <h3>Als App</h3>
+  <p>Die Seite lässt sich als App installieren – sie läuft dann in einem eigenen Fenster mit Symbol im Startmenü:</p>
+  <ul>
+    <li><b>Chrome:</b> Installieren-Symbol rechts in der Adressleiste, oder Menü ⋮ → „Streamen, speichern und teilen“ →
+      „Seite als App installieren“.</li>
+    <li><b>Edge:</b> Menü ⋯ → „Apps“ → „Diese Website als App installieren“.</li>
+  </ul>
+  <p class="note">Jeder Browser hat seinen eigenen Speicher. API-Schlüssel, Einstellungen und Ordnerfreigabe musst du
+    in jedem Browser (und in der App, falls sie in einem anderen Browser installiert ist) neu eintragen. Die
+    eigentlichen Daten liegen aber im XCSoar-Ordner und sind überall dieselben.</p>
+  <h3>Lokal (ohne GitHub)</h3>
+  <p>Wer das Programm von <a href="https://github.com/fly-to-gecko/luftraum-tool">GitHub</a> herunterlädt, braucht einen
+    kleinen Webserver – ein Doppelklick auf <code>index.html</code> funktioniert nicht. Im entpackten Ordner:</p>
+  <pre>python3 -m http.server 8173 --bind 127.0.0.1</pre>
+  <p>und dann <code>http://localhost:8173</code> in Chrome oder Edge öffnen.</p>
+</section>
+
+<!-- 4 -->
+<section id="erster-start">
+  <h2><span class="num">4</span> Erster Start</h2>
+  <p>Beim ersten Start erscheint der Haftungshinweis. Erst nach „Verstanden – Nutzung auf eigene Gefahr“ geht es weiter.
+    Der Hinweis lässt sich jederzeit über „Haftung &amp; Datenschutz“ unten links wieder aufrufen.</p>
+  <figure><img src="bilder/haftung.webp" alt="Haftungshinweis beim ersten Start" loading="lazy" width="640" height="478">
+    <figcaption>Haftungshinweis beim ersten Start</figcaption></figure>
+  <p>Danach ist das Programm noch leer: kein Ordner, keine Karten. Links steht die Bedienleiste, rechts die Karte.</p>
+  <figure class="narrow"><img src="bilder/erster-start.webp" alt="Bedienleiste vor dem Einrichten" loading="lazy" width="360" height="1000">
+    <figcaption>Bedienleiste vor dem Einrichten</figcaption></figure>
+  <p>Oben links öffnet <b>„Anleitung“</b> eine Kurzfassung dieses Handbuchs mit Link hierher.</p>
+</section>
+
+<!-- 5 -->
+<section id="einrichten">
+  <h2><span class="num">5</span> Einrichten</h2>
+  <p>Diese drei Schritte machst du einmal je Browser.</p>
+
+  <h3 id="ordner">5.1 XCSoar-Hauptordner wählen</h3>
+  <ol>
+    <li>Unter <b>Daten</b> auf <b>„XCSoar-Hauptordner wählen“</b> klicken.</li>
+    <li>Den <b>ganzen XCSoar-Datenordner</b> auswählen – den Ordner, in dem <code>airspace/</code>,
+      <code>waypoints/</code> und meist <code>profiles/</code> liegen. Bei Syncthing ist das der synchronisierte Ordner,
+      z. B. <code>~/xcsoar-sync</code>. Nicht <code>airspace/</code> oder <code>waypoints/</code> selbst wählen –
+      das Tool warnt sonst.</li>
+    <li>Der Browser fragt, ob die Seite den Ordner bearbeiten darf: <b>„Dateien bearbeiten“ / „Zulassen“</b>.</li>
+  </ol>
+  <p>Das Tool legt im Ordner einen Unterordner <code>luftraum-tool/</code> für seine eigenen Daten an
+    (<a href="#dateien">Abschnitt 17</a>).</p>
+  <p class="note"><b>Nach einem Neustart</b> fragt der Browser meist erneut nach der Erlaubnis. Oben erscheint dann
+    „… freigeben und Daten laden“ bzw. „Ordner wieder verbinden“ – ein Klick genügt. Tipp: In der Rückfrage
+    „Bei jedem Besuch zulassen“ wählen, dann entfällt das.</p>
+
+  <h3 id="api-schluessel">5.2 openAIP-API-Schlüssel eintragen</h3>
+  <p>openAIP gibt seine Daten nur mit einem persönlichen Schlüssel heraus. Das „?“ neben dem Feld zeigt die Schritte:</p>
+  <figure class="narrow"><img src="bilder/api-schluessel.webp" alt="Hilfe zum API-Schlüssel" loading="lazy" width="392" height="274">
+    <figcaption>Hilfe zum API-Schlüssel</figcaption></figure>
+  <ol>
+    <li>Auf <a href="https://www.openaip.net" target="_blank" rel="noopener">openaip.net</a> anmelden (kostenlos).</li>
+    <li>Oben rechts auf das Profil → <b>API Clients</b>.</li>
+    <li>Einen neuen API-Client anfordern, Name beliebig (z. B. „Luftraum-Tool“).</li>
+    <li>Den angezeigten Schlüssel kopieren und in das Feld <b>„openAIP-API-Schlüssel“</b> einfügen.</li>
+  </ol>
+  <p>Der Schlüssel bleibt nur in diesem Browser gespeichert – nicht im XCSoar-Ordner, nicht bei GitHub. Auf der
+    openAIP-Seite kannst du ihn jederzeit widerrufen.</p>
+
+  <h3 id="laender">5.3 Länder wählen und Karten laden</h3>
+  <ol>
+    <li>Unter <b>Länder</b> die gewünschten Länder anhaken. „Standard“ wählt eine Vorauswahl, „Alle“ und „Keine“
+      helfen beim schnellen Umstellen.</li>
+    <li><b>„Karten von openAIP laden“</b> klicken. Je nach Zahl der Länder dauert das einige Sekunden bis Minuten.</li>
+  </ol>
+  <p>Danach zeigt der Bereich <b>Daten</b> den Datenstand (wann openAIP die Daten zuletzt geändert hat), wann sie
+    abgerufen wurden, den aktuellen <b>AIRAC</b>-Zyklus und wie viele Lufträume und Flugplätze geladen sind.</p>
+  <p>Später lädt der gleiche Knopf nur noch <b>fehlende oder geänderte</b> Länder nach (kurze Prüfung je Land).
+    <b>„Karten neu laden erzwingen“</b> lädt alles komplett neu.</p>
+</section>
+
+<!-- 6 -->
+<section id="oberflaeche">
+  <h2><span class="num">6</span> Die Oberfläche</h2>
+  <figure><img src="bilder/ueberblick.webp" alt="Programmfenster mit nummerierten Bereichen" loading="lazy" width="1400" height="1000">
+    <figcaption>Das Programmfenster nach dem Laden der Karten</figcaption></figure>
+  <ol class="legend-list">
+    <li><b>Bearbeitungsstand:</b> welche Auswahl du gerade bearbeitest und in welche Datei sie geschrieben wird
+      (<a href="#staende">Abschnitt 10</a>). Darunter: Neu, Kopieren, Umbenennen, Löschen, Stand sichern/laden.</li>
+    <li><b>Daten:</b> XCSoar-Ordner, Datenstand, AIRAC, Anzahl der Einträge, Prüfung auf neue Karten.</li>
+    <li><b>Länder</b> für den nächsten Abruf bei openAIP.</li>
+    <li><b>Karten laden</b> (nur Fehlendes/Geändertes) bzw. erzwingen.</li>
+    <li><b>Karte:</b> verschieben mit gedrückter Maustaste, zoomen mit dem Mausrad. Ein Klick auf einen Luftraum oder
+      Flugplatz öffnet das Info-Fenster.</li>
+    <li><b>Zoom</b>-Knöpfe.</li>
+  </ol>
+  <p>Weiter unten in der Bedienleiste folgen die Bereiche, die man auf- und zuklappen kann:</p>
+  <table>
+    <tr><th>Bereich</th><th>Wofür</th></tr>
+    <tr><td>Anzeige</td><td>Hintergrundkarte (Gelände, Straßenkarte, Satellit), „Entfernte gestrichelt zeigen“, Farblegende</td></tr>
+    <tr><td>Änderungen</td><td>erscheint nach einem Kartenupdate: was neu, geändert oder weggefallen ist (<a href="#aenderungen">11.2</a>)</td></tr>
+    <tr><td>Hervorheben</td><td>Filter und Sammelaktionen (<a href="#hervorheben">Abschnitt 9</a>)</td></tr>
+    <tr><td>Vorschläge</td><td>erscheint, wenn frühere Löschungen in neuen Daten nicht eindeutig wiedergefunden wurden (<a href="#vorschlaege">11.3</a>)</td></tr>
+    <tr><td>Entfernt</td><td>Liste aller entfernten Einträge des Stands</td></tr>
+    <tr><td>Eigene Lufträume &amp; Wegpunkte</td><td>Import eigener Dateien (<a href="#eigene">Abschnitt 13</a>)</td></tr>
+    <tr><td>Export</td><td>Zielordner, Dateiname, Format, Schreiben (<a href="#export">Abschnitt 14</a>)</td></tr>
+  </table>
+  <p>Die <b>Farben</b> auf der Karte zeigen die Art: z. B. Rot für CTR, Orange für Sperrgebiete, Blau für Klasse C,
+    Grün für Klasse E. Die Legende unter „Anzeige“ erklärt alle Farben des aktuellen Stands.</p>
+</section>
+
+<!-- 7 -->
+<section id="ansehen">
+  <h2><span class="num">7</span> Lufträume ansehen</h2>
+  <p>Ein Klick auf einen Luftraum öffnet das <b>Info-Fenster</b> mit Typ, Klasse, Unter- und Obergrenze, Land,
+    Frequenzen, Transpondercode, Aktivierung, Betriebszeit und Bemerkungen.</p>
+  <figure><img src="bilder/luftraum-info.webp" alt="Info-Fenster einer Kontrollzone" loading="lazy" width="1400" height="1000">
+    <figcaption>Info-Fenster der CTR Bern; links die gefundenen Einträge der Namenssuche „Bern“</figcaption></figure>
+  <ul>
+    <li><b>„geschützt“</b> steht bei Kontrollzonen (CTR). Sie lassen sich nur nach einer Rückfrage entfernen.</li>
+    <li><b>Hinzoomen</b> zeigt den ganzen Luftraum.</li>
+    <li>Liegen an der angeklickten Stelle <b>mehrere Lufträume übereinander</b>, erscheint zuerst eine Auswahlliste mit
+      Typ und Höhen. Ein Klick auf einen Namen öffnet dessen Info.</li>
+  </ul>
+  <figure><img src="bilder/ueberlappung.webp" alt="Auswahlliste bei übereinanderliegenden Lufträumen" loading="lazy" width="1400" height="1000">
+    <figcaption>Fünf Lufträume an derselben Stelle</figcaption></figure>
+  <p>Sind Filter aktiv (<a href="#hervorheben">Abschnitt 9</a>), zeigt ein Klick auf die Karte nur die
+    hervorgehobenen Einträge – praktisch, wenn viele Lufträume übereinanderliegen.</p>
+</section>
+
+<!-- 8 -->
+<section id="entfernen">
+  <h2><span class="num">8</span> Entfernen und wiederherstellen</h2>
+  <ul>
+    <li><b>Einzeln:</b> Im Info-Fenster auf <b>„Entfernen“</b>. Der Eintrag verschwindet aus dem aktuellen
+      Bearbeitungsstand – die anderen Stände bleiben unberührt.</li>
+    <li><b>Wiederherstellen:</b> Im Info-Fenster eines entfernten Eintrags auf „Wiederherstellen“, oder im Bereich
+      <b>Entfernt</b> auf „Zurück“.</li>
+    <li>Mit <b>„Entfernte gestrichelt zeigen“</b> (unter Anzeige) bleiben entfernte Lufträume als gestrichelte Umrisse
+      sichtbar und anklickbar.</li>
+  </ul>
+  <figure class="narrow"><img src="bilder/entfernt-liste.webp" alt="Liste der entfernten Lufträume" loading="lazy" width="372" height="211">
+    <figcaption>Bereich „Entfernt“ mit „Zurück“-Knöpfen</figcaption></figure>
+  <p class="note">Entfernen ändert nichts an den Originaldaten. Das Tool speichert nur eine <b>Löschliste</b> je
+    Stand (in <code>luftraum-tool/decisions.json</code>). Beim Schreiben wird die Datei aus „alle Daten minus
+    Löschliste“ neu erzeugt.</p>
+</section>
+
+<!-- 9 -->
+<section id="hervorheben">
+  <h2><span class="num">9</span> Hervorheben und Sammelaktionen</h2>
+  <p>Statt jeden Luftraum einzeln anzuklicken, markierst du eine ganze Gruppe und entfernst sie auf einmal. Die
+    Filter <b>heben nur hervor</b> – entfernt wird erst, wenn du einen der Sammelknöpfe drückst.</p>
+  <h3>Filter für Lufträume</h3>
+  <ul>
+    <li><b>Länder:</b> nur Einträge bestimmter Länder (auch allein nutzbar, z. B. für ein neu geladenes Land).</li>
+    <li><b>Art/Klasse:</b> Luftraum C/D/E/G, CTR, TMA, TMZ, RMZ, Segelfluggebiete, Schweiz LS-R und LS-D,
+      Restricted/Danger/Prohibited, TRA/TSA/MTA, Verschiedenes. Mehrere Haken = <b>eine davon</b> (oder).</li>
+    <li><b>Untergrenze höchstens:</b> in Fuß; Flugflächen als FL × 100 (FL 100 = 10000). Beispiel: 10000 zeigt alles,
+      was bei oder unter FL 100 beginnt.</li>
+    <li><b>Name enthält:</b> Teil des Namens, z. B. „Bern“ oder „LSR“.</li>
+  </ul>
+  <p>Die Filter werden miteinander kombiniert (Art <i>und</i> Land <i>und</i> Höhe <i>und</i> Name). Die Treffer
+    erscheinen farbig auf der Karte und als Liste unter den Knöpfen; die Zahl steht hinter „Hervorheben“.</p>
+  <div class="two">
+    <figure><img src="bilder/hervorheben-name.webp" alt="Namenssuche Bern" loading="lazy" width="356" height="620">
+      <figcaption>Namenssuche „Bern“: 8 Treffer</figcaption></figure>
+    <figure><img src="bilder/hervorheben-ctr.webp" alt="Filter Kontrollzonen" loading="lazy" width="1400" height="1000">
+      <figcaption>Filter „Kontrollzonen (CTR)“</figcaption></figure>
+  </div>
+  <h3>Sammelaktionen</h3>
+  <table>
+    <tr><th>Knopf</th><th>Wirkung im aktuellen Stand</th></tr>
+    <tr><td>Alle entfernen</td><td>entfernt alle Hervorgehobenen</td></tr>
+    <tr><td>Nur diese behalten</td><td>entfernt alles <b>außer</b> den Hervorgehobenen</td></tr>
+    <tr><td>Alle zurückholen</td><td>holt alle Hervorgehobenen zurück, die entfernt waren</td></tr>
+  </table>
+  <p>Sind CTR dabei, fragt das Tool vorher nach.</p>
+  <h3 id="pruefen">Entfernte prüfen</h3>
+  <p><b>„Entfernte prüfen“</b> zeigt nur die entfernten Lufträume des Stands – zur letzten Kontrolle vor dem Schreiben.
+    Die Filter grenzen weiter ein (z. B. nur CTR). Mit „Alle zurückholen“ oder „Zurück“ in der Liste holst du
+    Versehen zurück; <b>„Prüfen beenden“</b> schaltet wieder um.</p>
+  <figure><img src="bilder/entfernte-pruefen.webp" alt="Prüfmodus" loading="lazy" width="1400" height="1000">
+    <figcaption>Prüfmodus: hier sind fünf Schweizer LS-D-Gebiete entfernt</figcaption></figure>
+  <p><b>„Filter zurücksetzen“</b> nimmt alle Haken und Eingaben zurück.</p>
+</section>
+
+<!-- 10 -->
+<section id="staende">
+  <h2><span class="num">10</span> Bearbeitungsstände</h2>
+  <p>Ein <b>Bearbeitungsstand</b> ist eine Auswahl aus denselben Daten mit eigener Löschliste und eigener Datei. So
+    kannst du z. B. eine Hauptdatei ohne Sperrgebiete und eine zweite Datei nur mit Sperrgebieten pflegen – in XCSoar
+    lassen sich beide getrennt ein- und ausschalten.</p>
+  <figure class="narrow"><img src="bilder/staende.webp" alt="Auswahl des Bearbeitungsstands" loading="lazy" width="352" height="211">
+    <figcaption>Ein neuer Stand „Ohne Sperrgebiete Schweiz“</figcaption></figure>
+  <ul>
+    <li>Es gibt zwei Arten: <b>Lufträume</b> (OpenAir, Endung .txt) und <b>Flugplätze</b> (Wegpunkte, .cup/.cupx).
+      Die Auswahlliste zeigt beide Gruppen und das Ziel jeder Datei. Je nach Art wechseln Karte, Filter und Legende.</li>
+    <li><b>Neu:</b> neuer Stand der aktuellen Art, in dem anfangs alles enthalten ist.</li>
+    <li><b>Kopieren:</b> Kopie des aktuellen Stands mit seiner Löschliste – guter Ausgangspunkt für eine Variante.</li>
+    <li><b>Umbenennen</b> und <b>Löschen</b> (der letzte Stand einer Art bleibt). Beim Löschen bleibt die geschriebene
+      Datei bestehen; sie muss ggf. von Hand gelöscht werden.</li>
+    <li><b>Stand sichern …</b> speichert den Stand als JSON-Datei auf dem PC, z. B. zum Weitergeben an
+      Vereinskameraden. <b>Stand laden …</b> holt so eine Datei als neuen Stand herein und ordnet die Löschungen den
+      aktuellen Daten zu.</li>
+  </ul>
+  <p>Alle Stände liegen in <code>luftraum-tool/decisions.json</code> im XCSoar-Ordner – mit Syncthing also auf allen
+    Rechnern, die den Ordner teilen.</p>
+</section>
+
+<!-- 11 -->
+<section id="aktualisieren">
+  <h2><span class="num">11</span> Karten aktualisieren</h2>
+  <h3>11.1 Neue Daten erkennen</h3>
+  <ul>
+    <li>Beim Start fragt das Tool höchstens einmal am Tag bei openAIP nach, ob es für deine Länder neue Daten gibt.
+      Dann erscheint oben ein Hinweis. Von Hand geht das mit <b>„Auf neue Karten prüfen“</b> – dabei wird nichts
+      heruntergeladen.</li>
+    <li>Beginnt ein neuer <b>AIRAC-Zyklus</b> (alle 28 Tage ändern die Behörden ihre Luftfahrtdaten), weist das Tool
+      ebenfalls darauf hin. openAIP braucht oft einige Tage, bis die Änderungen eingepflegt sind.</li>
+    <li>Zum Aktualisieren <b>„Karten von openAIP laden“</b>. Die drei letzten Datenstände bleiben im Ordner erhalten.</li>
+  </ul>
+  <h3 id="aenderungen">11.2 Änderungen</h3>
+  <p>Nach einem Update zeigt der Bereich <b>Änderungen</b>, was gegenüber dem vorigen Datenstand neu, geändert oder
+    weggefallen ist. <b>Neue Einträge sind automatisch in allen Ständen enthalten.</b> Mit „Neue hervorheben“ und danach
+    „Alle entfernen“ (unter Hervorheben) räumst du sie gesammelt aus, wenn du sie nicht willst. „Als gesehen markieren“
+    leert die Liste.</p>
+  <h3 id="vorschlaege">11.3 Vorschläge</h3>
+  <p>Löschungen hängen an der openAIP-Kennung eines Eintrags. Bleibt sie beim Update gleich, bleibt der Eintrag
+    einfach entfernt. Manchmal bekommt ein Luftraum aber eine neue Kennung. Damit deine Löschung nicht verloren geht,
+    merkt sich das Tool für jeden entfernten Eintrag einen <b>Fingerabdruck</b> (Name, Typ, Höhen, Lage) und sucht ihn
+    in den neuen Daten. Treffer erscheinen unter <b>Vorschläge</b>, eingestuft als „sicher“ oder „wahrscheinlich“ mit
+    Begründung. Bis du einen Vorschlag übernimmst, bleibt der Luftraum in der Datei – es wird also nie etwas ohne dein
+    Zutun entfernt. „Alle sicheren übernehmen“ übernimmt die sicheren auf einmal. Was gar nicht mehr gefunden wird,
+    steht darunter unter „Nicht mehr in den Daten gefunden“.</p>
+</section>
+
+<!-- 12 -->
+<section id="flugplaetze">
+  <h2><span class="num">12</span> Flugplätze</h2>
+  <p>Mit den Lufträumen lädt das Tool die openAIP-Flugplätze derselben Länder. Wähle oben einen Stand der Art
+    <b>Flugplätze</b>; die Karte zeigt sie dann als farbige Punkte.</p>
+  <figure><img src="bilder/flugplatz.webp" alt="Flugplatz-Stand mit Filter Segelfluggelände" loading="lazy" width="1400" height="1000">
+    <figcaption>Flugplatz-Stand, Filter „Segelfluggelände“, Info-Fenster von Amlikon</figcaption></figure>
+  <ul>
+    <li><b>Platzarten</b> (eine davon): Flughäfen, Flugplätze, Segelfluggelände, Militär, UL, Landestreifen,
+      Wasser, Hubschrauber, Geschlossen, Eigene Wegpunkte.</li>
+    <li><b>Eigenschaften</b> (alle angehakten): Windenstart, F-Schlepp, Hauptpiste unbefestigt oder befestigt, PPR,
+      privat.</li>
+    <li><b>Piste mindestens</b> in Metern, <b>Name oder ICAO</b>, Länder – wie bei den Lufträumen.</li>
+  </ul>
+  <p>In der geschriebenen CUP-Datei steht für XCSoar in der Beschreibung: genaue Platzart, Hauptpiste mit Kennung,
+    Länge × Breite und Belag, Startarten, PPR/privat und die Frequenzen mit Rufnamen. Nebenpisten sind bewusst
+    weggelassen, damit XCSoar die Frequenzen nicht abschneidet.</p>
+</section>
+
+<!-- 13 -->
+<section id="eigene">
+  <h2><span class="num">13</span> Eigene Lufträume und Wegpunkte</h2>
+  <p>Unter <b>Eigene Lufträume &amp; Wegpunkte</b> importierst du Dateien, die nicht von openAIP stammen:</p>
+  <table>
+    <tr><th>Datei</th><th>Inhalt</th><th>erscheint bei</th></tr>
+    <tr><td><code>.txt</code>, <code>.air</code></td><td>OpenAir-Lufträume, z. B. Vereinsabsprachen, Segelflugsektoren</td><td>Lufträumen</td></tr>
+    <tr><td><code>.cup</code></td><td>SeeYou-Wegpunkte: Wendepunkte, Meldepunkte, Gipfel, Außenlandefelder</td><td>Flugplätzen</td></tr>
+    <tr><td><code>.cupx</code></td><td>SeeYou-Wegpunkte <b>mit Bildern</b>, z. B. Außenlandefeld-Kataloge</td><td>Flugplätzen</td></tr>
+  </table>
+  <h3>Importieren</h3>
+  <ol>
+    <li>Zuerst müssen Ordner und Karten geladen sein.</li>
+    <li><b>„Datei importieren …“</b> und eine oder mehrere Dateien wählen.</li>
+    <li>Gibt es mehrere Stände dieser Art, fragt das Tool, in welche Stände die neuen Einträge sollen. In den anderen
+      werden sie gleich als entfernt markiert (dort jederzeit wiederherstellbar).</li>
+  </ol>
+  <figure class="narrow"><img src="bilder/import-dialog.webp" alt="Auswahl der Stände beim Import" loading="lazy" width="460" height="192">
+    <figcaption>Import: in welche Flugplatz-Stände?</figcaption></figure>
+  <figure class="narrow"><img src="bilder/eigene-liste.webp" alt="Liste der Importe" loading="lazy" width="352" height="350">
+    <figcaption>Importierte Dateien mit Anzahl; „+ Bilder“ bei CUPX</figcaption></figure>
+  <ul>
+    <li>Eigene Einträge erscheinen auf der Karte in <b>Pink</b>, im Länderfilter als <b>„Eigene“</b>, in Listen mit
+      „eigen“ und im Info-Fenster mit „Quelle: eigene Datei …“.</li>
+    <li>Sie verhalten sich wie openAIP-Einträge: entfernen, wiederherstellen, filtern, je Stand verschieden.</li>
+    <li>Beim Schreiben übernimmt das Tool den <b>Originaltext</b> aus deiner Datei: OpenAir-Blöcke mit Kreisen und
+      Bögen unverändert, CUP-Zeilen mit ihrer Beschreibung.</li>
+    <li><b>Dieselbe Datei erneut importieren</b> ersetzt den früheren Import. Was gleich geblieben ist, behält seine
+      Löschungen; neue Einträge werden gemeldet. <code>x.cupx</code> ersetzt auch einen früheren Import von
+      <code>x.cup</code> (gleiche Liste, jetzt mit Bildern).</li>
+    <li><b>Löschen</b> neben einem Import entfernt seine Einträge aus allen Ständen. Die Originaldatei auf deinem PC
+      bleibt unberührt.</li>
+    <li>Fehlerhafte Einträge (z. B. kaputte Koordinaten) werden übersprungen und mit Zeilennummer gemeldet.</li>
+  </ul>
+  <h3 id="kategorien">Außenlandefelder: Kategorie und Art filtern</h3>
+  <p>Sobald eigene Wegpunkte geladen sind, erscheinen unter Hervorheben zwei weitere Filtergruppen:</p>
+  <figure class="narrow"><img src="bilder/kategorie-filter.webp" alt="Filter Kategorie und Art" loading="lazy" width="328" height="640">
+    <figcaption>Filter für Kategorie und Art eigener Wegpunkte</figcaption></figure>
+  <ul>
+    <li><b>Kategorie</b> – aus dem Namen, z. B. „Wiese Nord (Kat B 2024)“. Bei Katalogen wie dem Landewiesen-Katalog von
+      streckenflug.at steht die Bedeutung dabei: <b>A</b> gute Möglichkeit, <b>B</b> Vorsicht!, <b>C</b> nur für
+      Notfälle!, <b>D</b> nicht mehr landbar. <b>Sonstige</b> umfasst alles ohne Kategorie – auch die
+      openAIP-Flugplätze und deine Wende- und Meldepunkte.</li>
+    <li><b>Art</b> – aus der Stil-Spalte der CUP-Datei: Außenlandefeld, Flugplatz, Wegpunkt, Berggipfel, Meldepunkt,
+      Pass … (nur Arten, die in deinen Dateien vorkommen).</li>
+  </ul>
+  <p>Beispiele:</p>
+  <ul>
+    <li><b>Kat-B-Felder loswerden:</b> „Kat B“ anhaken → „Alle entfernen“.</li>
+    <li><b>Nur gute Felder und alle Flugplätze:</b> „Kat A“ und „Sonstige“ anhaken → „Nur diese behalten“.</li>
+    <li><b>Nur Wendepunkte und Gipfel ansehen:</b> unter Art „Wegpunkt“ und „Berggipfel“ anhaken.</li>
+  </ul>
+  <h3 id="bilder">Bilder (CUPX)</h3>
+  <p>Bei importierten <code>.cupx</code>-Dateien zeigt das Info-Fenster unter der Beschreibung die Bilder des
+    Wegpunkts, z. B. Lageplan und Foto. Ein Klick vergrößert; ein weiterer Klick schließt.</p>
+  <figure><img src="bilder/wegpunkt-bilder.webp" alt="Info-Fenster eines Außenlandefelds mit Bildern" loading="lazy" width="1400" height="1000">
+    <figcaption>Außenlandefeld mit Beschreibung und zwei Bildern (Beispieldaten)</figcaption></figure>
+  <figure><img src="bilder/bild-gross.webp" alt="Vergrößertes Bild" loading="lazy" width="1400" height="1000">
+    <figcaption>Großansicht</figcaption></figure>
+  <p>Damit die Bilder auch nach einem Neustart da sind, legt das Tool die importierte CUPX-Datei unter
+    <code>luftraum-tool/bilder/</code> ab. Mit Syncthing geht sie mit aufs Handy – bei großen Katalogen sind das
+    schnell einige zehn MB.</p>
+  <p class="note"><b>Fremde Kataloge:</b> Für importierte Daten bist du selbst verantwortlich. Manche Anbieter erlauben
+    ihre Daten nur für den privaten Gebrauch und untersagen die Weitergabe (so der Landewiesen-Katalog von
+    streckenflug.at) – gib solche Dateien und daraus geschriebene Dateien dann nicht weiter. Die Felder in diesem
+    Handbuch sind erfunden.</p>
+</section>
+
+<!-- 14 -->
+<section id="export">
+  <h2><span class="num">14</span> Dateien schreiben (Export)</h2>
+  <div class="two">
+    <figure><img src="bilder/export-xcsoar.webp" alt="Export mit Bildern für XCSoar" loading="lazy" width="344" height="548">
+      <figcaption>CUP für XCSoar mit Bildern</figcaption></figure>
+    <figure><img src="bilder/export-cupx.webp" alt="Export als CUPX" loading="lazy" width="344" height="395">
+      <figcaption>Zweiter Stand als CUPX</figcaption></figure>
+  </div>
+  <ul>
+    <li><b>Zielordner:</b> Standard ist <code>airspace/</code> für Lufträume und <code>waypoints/</code> für Flugplätze.
+      „Zielordner ändern …“ wählt einen anderen Ordner: liegt er im XCSoar-Ordner, gilt er auf allen Geräten; liegt er
+      außerhalb (z. B. USB-Stick), merkt ihn nur dieser Browser. „Standard“ stellt zurück.</li>
+    <li><b>Dateiname dieses Stands:</b> frei wählbar, Endung .txt bzw. .cup/.cupx. Jeder Stand braucht einen eigenen
+      Namen.</li>
+    <li><b>Format</b> (nur Flugplätze): <b>CUP – für XCSoar</b> oder <b>CUPX mit Bildern</b> für Geräte, die CUPX lesen
+      (z. B. LX9000, SeeYou). <b>XCSoar kann CUPX nicht lesen.</b> In die CUPX kommen nur die Bilder der Wegpunkte, die
+      im Stand enthalten sind.</li>
+    <li><b>Bilder für XCSoar mitschreiben</b> (nur bei CUP): schreibt zusätzlich eine Details-Datei
+      <code>…-details.txt</code> und einen Ordner <code>…-bilder/</code> neben die CUP-Datei – siehe
+      <a href="#xcsoar-bilder">15.3</a>. Bilder, die nicht mehr gebraucht werden, löscht das Tool dort wieder.</li>
+    <li><b>„Diesen Stand schreiben“</b> schreibt den aktuellen Stand, <b>„Alle Stände schreiben“</b> alle.</li>
+  </ul>
+  <p>Darunter meldet das Tool, was geschrieben wurde, und erinnert, wo die Datei in XCSoar einzutragen ist. Existiert
+    die Zieldatei schon und stammt sie nicht vom Tool, fragt es vor dem Überschreiben nach.</p>
+  <p>Die OpenAir-Datei beginnt mit Kommentarzeilen: Herkunft, Datenstand, Länder, Bearbeitungsstand, Zahl der
+    entfernten Lufträume und der Haftungshinweis. Sie enthält nur ASCII-Zeichen, damit jedes Gerät sie lesen kann.</p>
+</section>
+
+<!-- 15 -->
+<section id="xcsoar">
+  <h2><span class="num">15</span> In XCSoar einrichten</h2>
+  <p>Einmalig in XCSoar die Dateien auswählen; bei späteren Updates überschreibt das Tool dieselben Dateien, XCSoar
+    lädt sie beim nächsten Start neu.</p>
+  <h3>15.1 Lufträume</h3>
+  <p>Konfiguration → System → <b>Standortdateien</b> → <b>Luftraumdatei</b>: die geschriebene <code>.txt</code>
+    auswählen (z. B. <code>openaip-auswahl.txt</code>). Für einen zweiten Stand (z. B. Sperrgebiete) die
+    <b>weitere Luftraumdatei</b> verwenden.</p>
+  <h3>15.2 Wegpunkte</h3>
+  <p>Standortdateien → <b>Wegpunktdatei</b> (bzw. weitere Wegpunktdatei): die <code>.cup</code> auswählen.</p>
+  <h3 id="xcsoar-bilder">15.3 Bilder in den Wegpunkt-Details („WPT A/F-Details“)</h3>
+  <p>XCSoar zeigt zu einem Wegpunkt Zusatzinfos und Bilder aus einer <b>Details-Datei</b>. Das Tool schreibt sie, wenn
+    beim CUP-Stand „Bilder für XCSoar mitschreiben“ angehakt ist:</p>
+  <pre>[BSP0001]
+image=waypoints/openaip-flugplaetze-bilder/k1.jpg
+image=waypoints/openaip-flugplaetze-bilder/l1.jpg</pre>
+  <ul>
+    <li>In XCSoar unter Standortdateien bei <b>„WPT A/F-Details“</b> die <code>…-details.txt</code> eintragen.</li>
+    <li>Die Bilder erscheinen in den Details des Wegpunkts als eigene Seiten (höchstens 5 je Wegpunkt).</li>
+    <li>Die Pfade gelten relativ zum XCSoar-Hauptordner. Deshalb funktioniert das nur, wenn der Stand in den
+      XCSoar-Ordner geschrieben wird (nicht in einen Ordner außerhalb).</li>
+  </ul>
+</section>
+
+<!-- 16 -->
+<section id="andere-geraete">
+  <h2><span class="num">16</span> Andere Geräte und ohne Sync</h2>
+  <ul>
+    <li><b>Ohne Syncthing:</b> Die Dateien aus <code>airspace/</code> und <code>waypoints/</code> (bei Bildern auch den
+      <code>…-bilder/</code>-Ordner und die <code>…-details.txt</code>) per USB oder Cloud in denselben Unterordnern
+      auf das Gerät kopieren.</li>
+    <li><b>LX9000, SeeYou und andere:</b> eigenen Flugplatz-Stand anlegen (z. B. „Flugplätze LX9000“), Format
+      <b>CUPX</b> wählen und als Zielordner z. B. den USB-Stick setzen. OpenAir-Dateien lesen viele Geräte ebenfalls.
+      Ob ein Gerät eine Datei versteht, bitte am Gerät prüfen.</li>
+    <li><b>Zweiter PC:</b> Den XCSoar-Ordner per Syncthing teilen und dort im Browser einmal Ordner und API-Schlüssel
+      eintragen. Stände und Löschlisten sind dann überall gleich.</li>
+  </ul>
+</section>
+
+<!-- 17 -->
+<section id="dateien">
+  <h2><span class="num">17</span> Dateien im XCSoar-Ordner</h2>
+  <table>
+    <tr><th>Datei</th><th>Inhalt</th></tr>
+    <tr><td><code>luftraum-tool/snapshot-JJJJ-MM-TT.json</code></td><td>openAIP-Rohdaten; die letzten 3 bleiben erhalten</td></tr>
+    <tr><td><code>luftraum-tool/decisions.json</code></td><td>Bearbeitungsstände mit Löschlisten</td></tr>
+    <tr><td><code>luftraum-tool/custom.json</code></td><td>importierte eigene Lufträume und Wegpunkte</td></tr>
+    <tr><td><code>luftraum-tool/bilder/*.cupx</code></td><td>importierte CUPX-Dateien (Quelle der Bilder)</td></tr>
+    <tr><td><code>luftraum-tool/changes.json</code></td><td>Änderungen seit dem vorigen Datenstand</td></tr>
+    <tr><td><code>airspace/&lt;name&gt;.txt</code></td><td>je Luftraum-Stand eine OpenAir-Datei</td></tr>
+    <tr><td><code>waypoints/&lt;name&gt;.cup</code> / <code>.cupx</code></td><td>je Flugplatz-Stand eine Wegpunktdatei</td></tr>
+    <tr><td><code>waypoints/&lt;name&gt;-details.txt</code>, <code>&lt;name&gt;-bilder/</code></td><td>auf Wunsch: Details und Bilder für XCSoar</td></tr>
+  </table>
+  <p>Im Browser bleiben nur: API-Schlüssel, Einstellungen (Länder, Filter, Kartenart), die Ordnerfreigabe und
+    Zielordner außerhalb des XCSoar-Ordners.</p>
+  <p class="note"><b>Nicht</b> „Websitedaten löschen“ für die Seite des Tools, um Probleme zu beheben: Dann sind
+    Schlüssel, Einstellungen und Ordnerfreigabe weg. Die Daten im XCSoar-Ordner bleiben zwar erhalten, du musst aber
+    alles neu einrichten.</p>
+</section>
+
+<!-- 18 -->
+<section id="ablaeufe">
+  <h2><span class="num">18</span> Typische Abläufe</h2>
+  <h3>Saisonstart: übersichtliche Luftraumdatei</h3>
+  <ol>
+    <li>Länder wählen, Karten laden.</li>
+    <li>Hervorheben: Untergrenze höchstens z. B. <code>10000</code> eingeben, „Nur diese behalten“ – alles, was höher
+      beginnt, ist raus.</li>
+    <li>„Filter zurücksetzen“, dann z. B. „TRA / TSA / MTA“ anhaken und „Alle entfernen“, falls du sie nicht brauchst.</li>
+    <li>„Entfernte prüfen“ – auf Versehen durchsehen. Dann „Diesen Stand schreiben“.</li>
+  </ol>
+  <h3>Sperrgebiete als eigene Datei</h3>
+  <ol>
+    <li>Hauptdatei: „Restricted / Danger / Prohibited“ anhaken → „Alle entfernen“.</li>
+    <li>„Neu“ → Name „Sperrgebiete“. Dort dieselbe Auswahl anhaken → „Nur diese behalten“.</li>
+    <li>„Alle Stände schreiben“, in XCSoar die zweite Datei als weitere Luftraumdatei eintragen.</li>
+  </ol>
+  <h3>Nach einem openAIP-Update</h3>
+  <ol>
+    <li>Hinweis oben oder „Auf neue Karten prüfen“ → „Karten von openAIP laden“.</li>
+    <li>Bereich <b>Änderungen</b> ansehen; Unerwünschtes mit „Neue hervorheben“ → „Alle entfernen“ ausräumen.</li>
+    <li>Bereich <b>Vorschläge</b> durchsehen und übernehmen.</li>
+    <li>„Alle Stände schreiben“.</li>
+  </ol>
+  <h3>Außenlandefelder pflegen</h3>
+  <ol>
+    <li>Katalog als CUPX herunterladen und unter „Eigene Lufträume &amp; Wegpunkte“ importieren.</li>
+    <li>Flugplatz-Stand wählen: z. B. „Kat B“ → „Alle entfernen“, oder einzelne Felder nach Ansicht der Bilder entfernen.</li>
+    <li>„Bilder für XCSoar mitschreiben“ anhaken, schreiben, in XCSoar die Details-Datei eintragen.</li>
+    <li>Neue Katalogfassung: einfach dieselbe Datei erneut importieren – deine Entscheidungen bleiben.</li>
+  </ol>
+</section>
+
+<!-- 19 -->
+<section id="probleme">
+  <h2><span class="num">19</span> Probleme und Lösungen</h2>
+  <dl class="faq">
+    <dt>„Kein Schreibzugriff“ oder der Ordner ist nach dem Neustart weg</dt>
+    <dd>Der Browser hat die Freigabe zurückgenommen. Oben auf „… freigeben und Daten laden“ bzw. „Ordner wieder
+      verbinden“ klicken und zulassen. Tipp: „Bei jedem Besuch zulassen“.</dd>
+    <dt>Die Dateien landen an der falschen Stelle</dt>
+    <dd>Vermutlich ist <code>airspace/</code> oder <code>waypoints/</code> statt des Hauptordners gewählt. Unter Daten
+      „XCSoar-Hauptordner wählen“ und den übergeordneten Ordner nehmen.</dd>
+    <dt>Firefox oder Safari: kein Ordner wählbar</dt>
+    <dd>Diese Browser können nicht in Ordner schreiben. Chrome oder Edge verwenden.</dd>
+    <dt>openAIP meldet einen Fehler beim Laden</dt>
+    <dd>Schlüssel prüfen (richtig kopiert? widerrufen?). Bei „zu viele Anfragen“ wartet das Tool automatisch und
+      wiederholt; bei vielen Ländern einfach etwas Geduld haben oder später erneut laden – bereits geladene Länder
+      werden nicht noch einmal geholt.</dd>
+    <dt>XCSoar zeigt die neue Datei nicht</dt>
+    <dd>Ist sie unter Standortdateien eingetragen? Hat Syncthing schon abgeglichen? XCSoar liest die Dateien beim Start –
+      ggf. neu starten.</dd>
+    <dt>In XCSoar fehlen die Bilder</dt>
+    <dd>„WPT A/F-Details“ eingetragen? Wurde in den XCSoar-Ordner geschrieben (nicht in einen Ordner außerhalb)? Sind
+      die Wegpunkte im CUP-Stand enthalten? Der Abschnittsname in der Details-Datei ist der Code (Kurzname) des
+      Wegpunkts.</dd>
+    <dt>Info-Fenster: „Bilder nicht gefunden – CUPX-Datei neu importieren“</dt>
+    <dd>Die abgelegte Datei in <code>luftraum-tool/bilder/</code> fehlt (z. B. von Hand gelöscht). Die CUPX erneut
+      importieren; Löschungen bleiben erhalten.</dd>
+    <dt>Nach einem Update ist ein entfernter Luftraum wieder da</dt>
+    <dd>Unter <b>Vorschläge</b> nachsehen: Das Tool entfernt nicht eindeutig zugeordnete Lufträume nie von selbst.</dd>
+    <dt>„… existiert schon und stammt nicht von diesem Tool. Überschreiben?“</dt>
+    <dd>Unter dem Dateinamen liegt eine fremde Datei. Abbrechen und unter Export einen anderen Dateinamen wählen,
+      oder bewusst überschreiben.</dd>
+    <dt>Programm reagiert merkwürdig nach einem Update</dt>
+    <dd>Seite einmal neu laden (F5). Nicht „Websitedaten löschen“ – siehe <a href="#dateien">Abschnitt 17</a>.</dd>
+  </dl>
+  <p>Fehler und Ideen gerne als <a href="https://github.com/fly-to-gecko/luftraum-tool/issues" target="_blank" rel="noopener">Issue auf GitHub</a>.</p>
+</section>
+
+<!-- 20 -->
+<section id="begriffe">
+  <h2><span class="num">20</span> Begriffe</h2>
+  <dl class="glossary">
+    <dt>openAIP</dt><dd>Von Freiwilligen gepflegte, freie Sammlung von Luftfahrtdaten (Lufträume, Flugplätze,
+      Navigationshilfen). Quelle der Karten im Tool.</dd>
+    <dt>OpenAir</dt><dd>Textformat für Lufträume, das XCSoar und viele Fluginstrumente lesen.</dd>
+    <dt>CUP / CUPX</dt><dd>SeeYou-Wegpunktformat. CUP ist eine Textdatei (eine Zeile je Wegpunkt), CUPX eine Zip-Datei
+      mit CUP und Bildern.</dd>
+    <dt>AIRAC</dt><dd>Fester 28-Tage-Rhythmus, in dem Behörden Änderungen an Luftfahrtdaten gültig werden lassen.</dd>
+    <dt>CTR, TMA, TMZ, RMZ</dt><dd>Kontrollzone, Nahverkehrsbereich, Transponder- und Funkpflichtgebiet.</dd>
+    <dt>Datenstand / Snapshot</dt><dd>Die von openAIP geladenen Rohdaten zu einem Zeitpunkt.</dd>
+    <dt>Bearbeitungsstand</dt><dd>Eine Auswahl aus den Daten mit eigener Löschliste und eigener Ausgabedatei.</dd>
+    <dt>Löschliste</dt><dd>Die Einträge, die in einem Stand entfernt sind.</dd>
+    <dt>Fingerabdruck</dt><dd>Merkmale eines entfernten Eintrags, mit denen das Tool ihn in neuen Daten wiederfindet.</dd>
+    <dt>Hervorheben</dt><dd>Einträge über Filter markieren – Grundlage für Sammelaktionen.</dd>
+  </dl>
+</section>
+
+<!-- 21 -->
+<section id="rechtliches">
+  <h2><span class="num">21</span> Haftung, Datenschutz, Lizenzen</h2>
+  <h3>Haftungsausschluss</h3>
+  <ul>
+    <li>Das Luftraum-Tool ist ein privates, kostenloses Hilfsmittel im Beta-Stadium. Die Nutzung erfolgt
+      <b>auf eigene Gefahr</b>.</li>
+    <li>Die Daten stammen von openAIP, nicht von der DFS oder einer anderen Behörde. Sie können unvollständig, veraltet
+      oder fehlerhaft sein; auch beim Umwandeln können Fehler entstehen oder Lufträume ausgelassen werden.</li>
+    <li>Die erzeugten Dateien sind <b>nicht zur alleinigen Navigation oder Flugvorbereitung</b> bestimmt. Maßgeblich
+      sind AIP, amtliche ICAO-Karte, NOTAM und aktuelle Aktivierungen.</li>
+    <li>Entfernte Lufträume fehlen in XCSoar – ohne Warnung. Das entscheidet jede Nutzerin und jeder Nutzer selbst.</li>
+    <li>Die Verantwortung für die Flugdurchführung liegt immer beim verantwortlichen Luftfahrzeugführer.</li>
+    <li>Keine Gewähr für Richtigkeit, Vollständigkeit und Aktualität. Haftung ausgeschlossen, soweit gesetzlich
+      zulässig; unberührt bleibt die Haftung für Vorsatz und grobe Fahrlässigkeit sowie für Schäden an Leben, Körper
+      oder Gesundheit.</li>
+  </ul>
+  <h3>Datenschutz</h3>
+  <p>Das Tool sammelt keine Daten: kein Konto, kein Tracking, keine Cookies. Technisch bedingt erhalten beim Benutzen
+    folgende Dienste deine IP-Adresse: GitHub Pages (Auslieferung des Programms und dieses Handbuchs), openAIP
+    (Datenabruf), OpenTopoMap, OpenStreetMap Foundation und bei „Satellit“ Esri (Kartenkacheln). Es gelten deren
+    Datenschutzerklärungen.</p>
+  <h3>Lizenzen</h3>
+  <ul>
+    <li>Programm: MIT-Lizenz, Quellcode auf <a href="https://github.com/fly-to-gecko/luftraum-tool">GitHub</a>.</li>
+    <li>Luftraum- und Flugplatzdaten: © openAIP, CC BY-NC 4.0 – auch in den Bildern dieses Handbuchs.</li>
+    <li>Hintergrundkarten in den Bildern: © OpenStreetMap-Mitwirkende, SRTM; Darstellung © OpenTopoMap (CC-BY-SA).</li>
+    <li>Die Außenlandefelder, Wegpunkte und deren Bilder in diesem Handbuch sind erfundene Beispiele.</li>
+  </ul>
+  <a class="credit" href="https://github.com/fly-to-gecko/luftraum-tool" target="_blank" rel="noopener">
+    <img src="../app/icons/fly-to-gecko.png" alt="" width="40" height="40">
+    <span>Entwickelt von <b>Nadja</b> · Fragen, Ideen und Fehlermeldungen auf GitHub</span></a>
+</section>
+</main>
+</body>
+</html>

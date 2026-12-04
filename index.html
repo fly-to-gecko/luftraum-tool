@@ -18,7 +18,10 @@
     <header>
       <h1>Luftraum-Tool <span id="app-version" class="version" title="Noch nicht freigegeben – Beta-Version"></span></h1>
       <p class="sub row between">openAIP → XCSoar
-        <button id="btn-guide" type="button" class="small-btn guide-btn" title="Installation und erste Schritte">Anleitung</button>
+        <span class="row">
+          <button id="btn-guide" type="button" class="small-btn guide-btn" title="Installation und erste Schritte">Anleitung</button>
+          <button id="btn-handbook" type="button" class="small-btn guide-btn" title="Ausführliches Handbuch mit Bildern (neues Fenster)">Handbuch</button>
+        </span>
       </p>
     </header>
 
@@ -203,7 +206,7 @@
       </div>
     </details>
 
-    <details open>
+    <details open id="export-section">
       <summary>Export</summary>
       <div class="block">
         <div class="row"><span class="k">Zielordner</span><span id="export-dir">–</span></div>
@@ -279,6 +282,7 @@
       <button type="button" class="guide-close" data-close aria-label="Schließen">✕</button>
     </div>
     <div class="guide-body">
+      <p class="guide-note">Ausführlich, mit Bildern und Inhaltsverzeichnis: <a href="handbuch/" target="_blank" rel="noopener"><b>Handbuch öffnen</b></a>.</p>
       <h3>1. Was du brauchst</h3>
       <ul>
         <li>Einen PC mit <b>Google Chrome</b> oder <b>Microsoft Edge</b> (auch Chromium, Opera, Vivaldi).
@@ -323,7 +327,7 @@
         <li>Unter <b>Eigene Lufträume &amp; Wegpunkte</b> importierst du eigene OpenAir-Dateien (.txt) oder
           SeeYou-Wegpunkte (.cup). Beim Import wählst du, in welche Stände sie kommen; danach lassen sie sich wie
           openAIP-Einträge entfernen. Bei Außenlandefeld-Listen filterst du unter Hervorheben nach Kategorie (Kat A bis D, z. B. aus dem Landewiesen-Katalog von streckenflug.at)
-          Die Beschreibung (z. B. „Leitung(en)“) bleibt beim Wegpunkt erhalten. Für eigene Daten bist du selbst verantwortlich.</li>
+          und nach Art (Wendepunkt, Berggipfel, Meldepunkt …). Die Beschreibung (z. B. „Leitung(en)“) bleibt beim Wegpunkt erhalten. Für eigene Daten bist du selbst verantwortlich.</li>
         <li><b>CUPX mit Bildern:</b> Importierst du die .cupx-Variante (z. B. von streckenflug.at), zeigt das Info-Fenster
           die Luftbilder; Klick vergrößert. Unter Export → Format kann ein Flugplatz-Stand statt CUP auch CUPX schreiben,
           mit den Bildern der enthaltenen Wegpunkte, z. B. für LX9000 oder SeeYou. XCSoar liest kein CUPX – für XCSoar

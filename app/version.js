@@ -11,5 +11,6 @@
 // 0.9.1 Kategorie-Filter: Option „Sonstige“ (ohne Kategorie, auch openAIP-Flugplätze).
 // 0.9.2 Filter „Eigene Wegpunkte: Art“ (Wegpunkt, Berggipfel, Meldepunkt … aus der CUP-Stil-Spalte).
 // 0.10.0 Bilder für XCSoar: Details-Datei (WPT A/F-Details, image=) + Bilderordner je CUP-Stand.
-export const APP_VERSION = '0.10.0';
+// 0.10.1 Handbuch (handbuch/) mit Bildern; Knopf „Handbuch“; Filter ohne „nullnull“.
+export const APP_VERSION = '0.10.1';
 export const APP_STAGE = 'Beta';

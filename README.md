@@ -21,7 +21,9 @@ Lufträume mehrerer Länder von [openAIP](https://www.openaip.net) laden, auf ei
 
 ## Benutzung
 
-Eine ausführliche Anleitung (Installation, Einrichten, Export nach XCSoar) gibt es im Tool über den Knopf **„Anleitung“** oben links.
+Das **[Handbuch](https://fly-to-gecko.github.io/luftraum-tool/handbuch/)** erklärt alles ausführlich mit Bildern (Einrichten, Bearbeiten, Bearbeitungsstände, eigene Wegpunkte, Export, XCSoar, Problemlösungen). Eine Kurzfassung gibt es im Tool über **„Anleitung“** oben links.
+
+Die Bilder des Handbuchs erzeugt `node tools/handbuch-bilder.mjs data/<snapshot>.json` aus dem laufenden Programm (lokaler Server und Chrome nötig).
 
 1. In **Chrome** oder **Edge** öffnen. Firefox und Safari können nicht direkt in Ordner schreiben (bei Brave standardmäßig abgeschaltet).
 2. „XCSoar-Hauptordner wählen“ → `~/xcsoar-sync`.
@@ -73,6 +75,8 @@ core/      reines JavaScript ohne Oberfläche, läuft im Browser, in der Android
   zip.js        ZIP lesen/schreiben für CUPX (auch zwei aneinandergehängte Archive)
   countries.js  Länderliste Europa
 tools/probe.mjs Phase-0-Test: Länder laden und Datei schreiben
+tools/handbuch-bilder.mjs  Bilder fürs Handbuch erzeugen
+handbuch/       Handbuch (HTML) mit Bildern
 test/           node --test
 ```
 
