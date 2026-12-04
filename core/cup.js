@@ -26,10 +26,11 @@ function q(text) {
 const LANDABLE = new Set([2, 3, 4, 5]);
 
 /**
- * Beschreibung (XCSoar zeigt sie über der Tabelle). Was die Tabelle schon zeigt –
- * Hauptpiste mit Richtung/Maßen und die Frequenz aus der freq-Spalte – wird nicht
- * wiederholt. Dafür: genaue Platzart, Belag der Hauptpiste, weitere Pisten, Start-
- * arten, PPR/privat und die weiteren Frequenzen (ohne Ground u. Ä.).
+ * Beschreibung (XCSoar zeigt sie über der Tabelle). Die Hauptpiste mit Richtung/Maßen
+ * steht schon in der Tabelle und wird nicht wiederholt. Die Platzfrequenz steht dort nur
+ * als Zahl, deshalb hier mit Rufnamen (z. B. „PATTONVILLE RADIO 123.000“). Dazu: genaue
+ * Platzart, Belag der Hauptpiste, weitere Pisten, Startarten, PPR/privat und die
+ * weiteren Frequenzen (ohne Ground u. Ä.).
  */
 export function cupDescription(a) {
   const landable = LANDABLE.has(cupStyle(a));
@@ -42,7 +43,9 @@ export function cupDescription(a) {
   if (tow.length) parts.push(`Start: ${tow.join(', ')}`);
   if (a.ppr) parts.push('PPR');
   if (a.private) parts.push('privat');
-  const freqs = otherFrequencies(a, landable ? primaryFrequency(a) : null);
+  // Platzfrequenz mit Rufnamen zuerst (die Tabelle zeigt nur die Zahl), dann die weiteren
+  const primary = primaryFrequency(a);
+  const freqs = primary ? [primary, ...otherFrequencies(a, primary)] : otherFrequencies(a);
   if (freqs.length) parts.push(freqs.map((f) => `${f.name || frequencyType(f) || 'Frequenz'} ${f.value}`).join(', '));
   return parts.join(' | ');
 }
