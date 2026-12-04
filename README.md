@@ -2,7 +2,7 @@
 
 Lufträume mehrerer Länder von [openAIP](https://www.openaip.net) laden, auf einer Karte auswählen und bereinigen und als OpenAir-Datei für XCSoar exportieren.
 
-**Stand: Beta 0.6** – PC-Anwendung im Browser (Chrome, Edge oder anderer Chromium-Browser). Die Android-App (Phase 3) ist vorerst zurückgestellt.
+**Stand: Beta 0.7** – PC-Anwendung im Browser (Chrome, Edge oder anderer Chromium-Browser). Die Android-App (Phase 3) ist vorerst zurückgestellt.
 
 - Länder laden, Karte (OpenTopoMap, OSM oder Satellit), Klick-Info mit Auswahlliste bei Überlappung
 - Entfernen/Wiederherstellen (CTR nur mit Rückfrage), Liste der entfernten Lufträume
@@ -33,6 +33,7 @@ Im Sync-Ordner entstehen:
 |---|---|
 | `luftraum-tool/snapshot-JJJJ-MM-TT.json` | openAIP-Rohdaten (Original); die letzten 3 bleiben erhalten |
 | `luftraum-tool/decisions.json` | deine Bearbeitungsstände mit ihren Löschlisten |
+| `luftraum-tool/changes.json` | Änderungen seit dem vorigen Datenstand (neu/geändert/weggefallen), bis „Als gesehen markieren“ |
 | `airspace/<name>.txt` | je Luftraum-Stand eine OpenAir-Datei (Original minus Löschliste) |
 | `waypoints/<name>.cup` | je Flugplatz-Stand eine Wegpunktdatei (SeeYou CUP) |
 

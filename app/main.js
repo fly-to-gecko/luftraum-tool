@@ -16,6 +16,7 @@ import {
 } from '../core/airports.js';
 import { fingerprint } from '../core/fingerprint.js';
 import { findMatches } from '../core/match.js';
+import { diffItems, mergeChanges, countChanges, CHANGES_FORMAT } from '../core/diff.js';
 import { writeOpenAir } from '../core/openair.js';
 import { airacCycle, cyclesStartedSince } from '../core/airac.js';
 import { EUROPE, STANDARD_COUNTRIES, countryName } from '../core/countries.js';
@@ -51,6 +52,9 @@ const state = {
   filterUi: {},         // gemerkte Filtereinstellungen je Art (airspace/airport)
   uiKind: 'airspace',   // Art, für die die Filter-Oberfläche gerade aufgebaut ist
   extDirs: new Map(),   // Stand-ID → Ordner außerhalb des XCSoar-Ordners (nur dieser Browser)
+  idIndex: { airspace: new Map(), airport: new Map() }, // openAIP-ID → Index
+  changes: null,        // Änderungen seit dem vorigen Datenstand (luftraum-tool/changes.json)
+  changeHl: null,       // 'added' | 'changed' | null – nur diese hervorheben
 };
 
 const $ = (id) => document.getElementById(id);
@@ -201,6 +205,7 @@ async function useStore(store) {
     const text = await store.readText(`${PATHS.toolDir}/${name}`);
     await setSnapshot(JSON.parse(text), { zoom: true });
     setStatus($('fetch-status'), `Geladen: ${name}`);
+    await initChanges(store, snaps).catch((err) => console.warn('Änderungen:', err));
   } else {
     setStatus($('fetch-status'), 'Noch kein Snapshot im Ordner – Länder wählen und „Karten von openAIP laden“.');
   }
@@ -351,6 +356,10 @@ async function setSnapshot(snapshot, { zoom = false } = {}) {
   state.fps = state.airspaces.map(fingerprint);
   state.airports = snapshot.airports ?? [];
   state.apFps = state.airports.map(fingerprint);
+  state.idIndex = {
+    airspace: new Map(state.airspaces.map((a, i) => [a._id, i])),
+    airport: new Map(state.airports.map((a, i) => [a._id, i])),
+  };
   await redrawMap();
   if (zoom) map.zoomToAll();
   renderAll();
@@ -378,6 +387,7 @@ function renderAll() {
   renderHighlightList();
   renderSuggestions();
   renderCountryFilter();
+  renderChanges();
 }
 
 /** Aufklappmenü „Länder“ beim Hervorheben: nur Länder, die im Snapshot sind, mit Anzahl. */
@@ -643,6 +653,10 @@ async function loadMaps(force) {
     }
 
     const snapshot = mergeSnapshot(prev, keep, results);
+    if (prev) {
+      state.changes = buildChanges(prev, snapshot, state.changes);
+      await saveChanges();
+    }
     const where = await state.store.writeText(snapshotPath(snapshot.fetchedAt.slice(0, 10)), JSON.stringify(snapshot));
     await pruneSnapshots().catch((err) => console.warn('Aufräumen alter Snapshots:', err));
     await setSnapshot(snapshot, { zoom: !prev });
@@ -658,6 +672,7 @@ async function loadMaps(force) {
       dropped.length ? `Abgewählt und entfernt: ${names(dropped)}` : '',
       failed.length ? `Fehler: ${failed.join('; ')}` : '',
       `${snapshot.airspaces.length} Lufträume, ${snapshot.airports.length} Flugplätze. ${where ? `Gespeichert: ${where}` : 'Ohne Ordner nicht gespeichert.'}`,
+      prev && countChanges(state.changes?.[kind()]) ? `Änderungen: ${changesSummary(state.changes[kind()])} – siehe „Änderungen“.` : '',
       state.suggestions.matches.length ? `${plural(state.suggestions.matches.length, 'Vorschlag', 'Vorschläge')} zu früher entfernten ${K().many}n – siehe „Vorschläge“.` : '',
     ].filter(Boolean).join('\n'));
   } catch (err) {
@@ -665,6 +680,136 @@ async function loadMaps(force) {
   } finally {
     for (const b of [$('btn-fetch'), $('btn-fetch-force')]) b.disabled = false;
   }
+}
+
+// ---- Änderungen seit dem vorigen Datenstand ------------------------------------
+
+/**
+ * Alter → neuer Snapshot vergleichen. Noch nicht abgehakte Änderungen, die auf genau
+ * dem alten Stand aufbauen, bleiben erhalten (z. B. heute DE, morgen FR geladen).
+ */
+function buildChanges(prev, next, old) {
+  const out = { format: CHANGES_FORMAT, snapshot: next.fetchedAt };
+  const both = Object.keys(prev.countries ?? {}).filter((c) => next.countries?.[c]);
+  const continues = old?.snapshot === prev.fetchedAt;
+  for (const k of ['airspace', 'airport']) {
+    const countries = k === 'airspace' ? both : both.filter((c) => hasAirports(prev, c) && hasAirports(next, c));
+    const prevItems = (k === 'airspace' ? prev.airspaces : prev.airports) ?? [];
+    const nextItems = (k === 'airspace' ? next.airspaces : next.airports) ?? [];
+    const fresh = diffItems(prevItems, nextItems, { kind: k, countries });
+    const oldK = continues && countChanges(old[k]) ? old[k] : undefined;
+    out[k] = { base: oldK?.base ?? prev.fetchedAt, ...mergeChanges(oldK, fresh, new Set(nextItems.map((a) => a._id))) };
+  }
+  return out;
+}
+
+async function saveChanges() {
+  if (state.changes) await state.store?.writeText(PATHS.changes, JSON.stringify(state.changes));
+}
+
+/** Beim Start: gespeicherte Änderungen lesen oder – nach einem Update ohne Vergleich – mit dem vorigen Snapshot vergleichen. */
+async function initChanges(store, snaps) {
+  let saved = null;
+  try { saved = JSON.parse((await store.readText(PATHS.changes)) ?? 'null'); } catch { saved = null; }
+  const cur = state.snapshot;
+  if (saved?.snapshot === cur?.fetchedAt) {
+    state.changes = saved;
+  } else if (cur && snaps.length >= 2) {
+    const prev = JSON.parse(await store.readText(`${PATHS.toolDir}/${snaps[snaps.length - 2]}`));
+    if (prev.fetchedAt === cur.fetchedAt) return;
+    state.changes = buildChanges(prev, cur, saved);
+    await saveChanges();
+  }
+  renderChanges();
+}
+
+const changesSummary = (c) => `${c.added.length} neu, ${c.changed.length} geändert, ${c.removed.length} weggefallen`;
+
+/** Indizes der neuen bzw. geänderten Einträge, wenn danach hervorgehoben wird. */
+function changeSet() {
+  const c = state.changes?.[kind()];
+  if (!state.changeHl || !c) return null;
+  const ids = state.changeHl === 'added' ? c.added : c.changed.map((x) => x.id);
+  const idx = state.idIndex[kind()];
+  return new Set(ids.map((id) => idx.get(id)).filter((i) => i !== undefined));
+}
+
+function toggleChangeHighlight(which) {
+  state.changeHl = state.changeHl === which ? null : which;
+  renderChanges();
+  applyHighlight();
+  if (state.changeHl) {
+    $('hl-section').open = true;
+    $('bulk').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+}
+
+async function acknowledgeChanges() {
+  const c = state.changes?.[kind()];
+  if (!c) return;
+  if (!confirm(`Die Liste der Änderungen (${changesSummary(c)}) leeren?\n\nAn deinen Bearbeitungsständen ändert sich nichts.`)) return;
+  state.changes[kind()] = { base: null, added: [], changed: [], removed: [] };
+  state.changeHl = null;
+  await saveChanges();
+  renderChanges();
+  applyHighlight();
+}
+
+function renderChanges() {
+  const sec = $('changes-section');
+  const c = state.changes?.[kind()];
+  const n = countChanges(c);
+  sec.hidden = !n;
+  const hint = $('changes-hint');
+  hint.hidden = !n;
+  if (n) {
+    hint.replaceChildren(h('b', {}, `Neue Daten – ${K().many}: `), `${changesSummary(c)}.`,
+      h('button', { type: 'button', onclick: () => { sec.open = true; sec.scrollIntoView({ behavior: 'smooth' }); } }, 'Anzeigen'));
+  }
+  if (!n) {
+    if (state.changeHl) { state.changeHl = null; computeHits(); }
+    return;
+  }
+  if (sec.dataset.seen !== `${state.changes.snapshot}|${kind()}`) {
+    sec.open = true;
+    sec.dataset.seen = `${state.changes.snapshot}|${kind()}`;
+  }
+  $('changes-count').textContent = `(${n})`;
+  $('changes-since').textContent = `${K().many} seit dem Datenstand vom ${fmtDate(c.base)}: ${changesSummary(c)}.`;
+  $('changes-hl-added').setAttribute('aria-pressed', String(state.changeHl === 'added'));
+  $('changes-hl-changed').setAttribute('aria-pressed', String(state.changeHl === 'changed'));
+  $('changes-hl-added').disabled = !c.added.length;
+  $('changes-hl-changed').disabled = !c.changed.length;
+
+  const list = items();
+  const idx = state.idIndex[kind()];
+  const byName = (x, y) => String(list[x.i].name).localeCompare(String(list[y.i].name), 'de');
+  const rows = (entries) => {
+    const found = entries.map((e) => ({ ...e, i: idx.get(e.id) })).filter((e) => e.i !== undefined).sort(byName);
+    const out = found.slice(0, LIST_LIMIT).map(({ i, fields }) => {
+      const a = list[i];
+      const removed = state.removed.has(a._id);
+      return h('li', {},
+        swatch(a),
+        h('button', { class: 'link name', type: 'button', title: `${a.name}\n${K().meta(a)}${fields ? `\nGeändert: ${fields.join(', ')}` : ''}`, onclick: () => focus(i) }, a.name),
+        fields ? h('span', { class: 'meta fields' }, fields.join(', ')) : null,
+        h('span', { class: 'meta' }, countriesOf(a).join('/')),
+        removed
+          ? h('button', { type: 'button', title: 'Ist im aktuellen Stand entfernt – zurückholen', onclick: () => restore(i) }, 'Zurück')
+          : h('button', { type: 'button', class: 'danger', title: 'Aus dem aktuellen Stand entfernen', onclick: () => remove(i) }, '✕'));
+    });
+    if (found.length > LIST_LIMIT) out.push(h('li', { class: 'more' }, `… ${found.length - LIST_LIMIT} weitere`));
+    return out;
+  };
+  const head = (id, text, count) => { $(id).hidden = !count; $(id).textContent = `${text} (${count})`; };
+  head('changes-added-head', 'Neu', c.added.length);
+  $('changes-added').replaceChildren(...rows(c.added.map((id) => ({ id }))));
+  head('changes-changed-head', 'Geändert', c.changed.length);
+  $('changes-changed').replaceChildren(...rows(c.changed));
+  head('changes-removed-head', 'Weggefallen (nicht mehr bei openAIP)', c.removed.length);
+  $('changes-removed').replaceChildren(...c.removed.slice(0, LIST_LIMIT)
+    .sort((x, y) => String(x.name).localeCompare(String(y.name), 'de'))
+    .map((r) => h('li', {}, h('span', { class: 'name', title: r.name }, r.name), h('span', { class: 'meta' }, (r.country ?? []).join('/')))));
 }
 
 // ---- Vorschläge (gemerkte Löschungen in neuen Daten) ----------------------------
@@ -913,6 +1058,7 @@ function restore(index, lngLat) {
 }
 
 function afterChange() {
+  renderChanges();
   computeSuggestions();
   renderSelectionBar();
   renderRemoved();
@@ -1024,13 +1170,16 @@ function switchFilterUi(k) {
   const f = currentFilter();
   state.filterUi[state.uiKind] = { keys: f.keys, props: f.props, num: f.num, text: f.text, countries: f.countries };
   if (state.review) toggleReview({ silent: true });
+  state.changeHl = null;
   buildFilterUi(k);
   renderCountryFilter();
 }
 
 /** Treffer berechnen: normale Filter oder – bei „Entfernte prüfen“ – alle entfernten. */
 function computeHits() {
-  const filtered = K().highlight(items(), currentFilter());
+  let filtered = K().highlight(items(), currentFilter());
+  const only = changeSet();
+  if (only) filtered = filtered ? new Set([...filtered].filter((i) => only.has(i))) : only;
   if (state.review) {
     // Prüfmodus: alle entfernten – aktive Filter grenzen sie weiter ein
     state.hits = new Set();
@@ -1250,9 +1399,14 @@ function buildControls() {
     $('max-lower').value = '';
     $('name-search').value = '';
     state.hlCountries.clear();
+    state.changeHl = null;
     renderCountryFilter();
+    renderChanges();
     applyHighlight();
   });
+  $('changes-hl-added').addEventListener('click', () => toggleChangeHighlight('added'));
+  $('changes-hl-changed').addEventListener('click', () => toggleChangeHighlight('changed'));
+  $('changes-ack').addEventListener('click', acknowledgeChanges);
   $('bulk-remove').addEventListener('click', () => bulk('remove'));
   $('bulk-keep').addEventListener('click', () => bulk('keep'));
   $('bulk-restore').addEventListener('click', () => bulk('restore'));

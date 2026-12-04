@@ -153,3 +153,8 @@ h1 .version { font-size: 11px; font-weight: 600; vertical-align: middle; margin-
 .credit:hover span b { text-decoration: underline; }
 .credit img { flex: none; }
 .guide-credit { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13px; }
+#changes-section .k { margin-top: 8px; font-weight: 600; }
+#changes-section button[aria-pressed="true"], #btn-review[aria-pressed="true"] { background: #1e4fc4; color: #fff; border-color: #1e4fc4; }
+.list li .fields { color: #8a5a00; }
+.changes-hint { background: #fff8e1; border-color: #e8c66a; }
+.changes-hint button { margin-left: 4px; margin-top: 0; }

@@ -25,6 +25,7 @@
     <div id="update-hint" class="update-hint" hidden></div>
     <div id="folder-hint" class="update-hint folder-hint" hidden></div>
     <div id="maps-hint" class="update-hint maps-hint" hidden></div>
+    <div id="changes-hint" class="update-hint changes-hint" hidden></div>
     <div id="banner" hidden></div>
 
     <section class="selbar">
@@ -106,7 +107,26 @@
       </div>
     </details>
 
-    <details open>
+    <details id="changes-section" hidden>
+      <summary>Änderungen <span id="changes-count" class="badge"></span></summary>
+      <div class="block">
+        <p id="changes-since" class="hint"></p>
+        <p class="hint">Neue Einträge sind in allen Bearbeitungsständen enthalten, bis du sie entfernst.</p>
+        <div class="row buttons">
+          <button id="changes-hl-added" type="button" aria-pressed="false" title="Nur die neuen hervorheben – dann unter „Hervorheben“ gesammelt entfernen">Neue hervorheben</button>
+          <button id="changes-hl-changed" type="button" aria-pressed="false" title="Nur die geänderten hervorheben">Geänderte hervorheben</button>
+          <button id="changes-ack" type="button" class="small-btn" title="Liste leeren – beim nächsten Laden werden neue Änderungen wieder gesammelt">Als gesehen markieren</button>
+        </div>
+        <div id="changes-added-head" class="k"></div>
+        <ul id="changes-added" class="list"></ul>
+        <div id="changes-changed-head" class="k"></div>
+        <ul id="changes-changed" class="list"></ul>
+        <div id="changes-removed-head" class="k"></div>
+        <ul id="changes-removed" class="list"></ul>
+      </div>
+    </details>
+
+    <details open id="hl-section">
       <summary>Hervorheben <span id="hl-count" class="badge"></span></summary>
       <div class="block">
         <p class="hint">Filter heben nur hervor. Beim Anklicken auf der Karte erscheinen dann nur die hervorgehobenen Einträge.
@@ -272,7 +292,9 @@
         <li>Unter <b>Hervorheben</b> nach Art, Land, Höhe oder Name filtern und die Treffer gesammelt entfernen –
           oder einzeln auf der Karte anklicken.</li>
         <li>Entfernte lassen sich jederzeit wiederherstellen; <b>„Entfernte prüfen“</b> zeigt alle zur Kontrolle.</li>
-        <li>Nach einem Karten-Update findet das Tool gemerkte Löschungen wieder und zeigt unsichere Fälle unter <b>Vorschläge</b>.</li>
+        <li>Nach einem Karten-Update zeigt <b>Änderungen</b>, was neu, geändert oder weggefallen ist. Neue Einträge sind
+          automatisch in allen Ständen – mit „Neue hervorheben“ und „Alle entfernen“ räumst du sie gesammelt aus.</li>
+        <li>Gemerkte Löschungen findet das Tool auch nach einem Re-Import wieder; unsichere Fälle stehen unter <b>Vorschläge</b>.</li>
       </ul>
 
       <h3>5. Für XCSoar schreiben</h3>
