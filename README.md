@@ -2,7 +2,7 @@
 
 Lufträume mehrerer Länder von [openAIP](https://www.openaip.net) laden, auf einer Karte auswählen und bereinigen und als OpenAir-Datei für XCSoar exportieren.
 
-**Stand: Beta 0.9** – PC-Anwendung im Browser (Chrome, Edge oder anderer Chromium-Browser). Die Android-App (Phase 3) ist vorerst zurückgestellt.
+**Stand: Beta 0.10** – PC-Anwendung im Browser (Chrome, Edge oder anderer Chromium-Browser). Die Android-App (Phase 3) ist vorerst zurückgestellt.
 
 - Länder laden, Karte (OpenTopoMap, OSM oder Satellit), Klick-Info mit Auswahlliste bei Überlappung
 - Entfernen/Wiederherstellen (CTR nur mit Rückfrage), Liste der entfernten Lufträume
@@ -17,7 +17,7 @@ Lufträume mehrerer Länder von [openAIP](https://www.openaip.net) laden, auf ei
 - Zielordner je Bearbeitungsstand wählbar: Unterordner im XCSoar-Ordner (gilt auf allen Geräten) oder ein Ordner außerhalb (nur in diesem Browser gemerkt)
 - Hinweis auf neue Karten: beim Start (höchstens 1× pro Tag) oder per Knopf kurze Nachfrage bei openAIP je Land, ob es seit dem eigenen Datenstand Änderungen gibt; dazu Hinweis auf neue AIRAC-Zyklen
 - Export als OpenAir in `airspace/` des XCSoar-Ordners
-- **Eigene Lufträume und Wegpunkte** (ab 0.8): OpenAir-Dateien (.txt) und SeeYou-Wegpunkte (.cup) importieren; sie erscheinen auf der Karte, lassen sich je Bearbeitungsstand entfernen und werden mit ihrem Originaltext in die Dateien geschrieben. Bei Wegpunkt-Katalogen (z. B. Außenlandefelder) filtert das Tool nach Art (Wendepunkt, Berggipfel, Meldepunkt …) und nach Kategorie aus dem Namen („Kat A 2022“; Kat A–D wie bei streckenflug.at); die Beschreibung (Leitung(en), Unebenheiten …) bleibt in den Details und in der exportierten Datei erhalten. CUPX-Dateien (mit Bildern) zeigen die Bilder im Info-Fenster; Flugplatz-Stände lassen sich wahlweise als CUPX schreiben (z. B. für LX9000/SeeYou, nicht für XCSoar)
+- **Eigene Lufträume und Wegpunkte** (ab 0.8): OpenAir-Dateien (.txt) und SeeYou-Wegpunkte (.cup) importieren; sie erscheinen auf der Karte, lassen sich je Bearbeitungsstand entfernen und werden mit ihrem Originaltext in die Dateien geschrieben. Bei Wegpunkt-Katalogen (z. B. Außenlandefelder) filtert das Tool nach Art (Wendepunkt, Berggipfel, Meldepunkt …) und nach Kategorie aus dem Namen („Kat A 2022“; Kat A–D wie bei streckenflug.at); die Beschreibung (Leitung(en), Unebenheiten …) bleibt in den Details und in der exportierten Datei erhalten. CUPX-Dateien (mit Bildern) zeigen die Bilder im Info-Fenster; Flugplatz-Stände lassen sich wahlweise als CUPX schreiben (z. B. für LX9000/SeeYou, nicht für XCSoar); für XCSoar schreibt das Tool auf Wunsch eine Details-Datei („WPT A/F-Details“) mit den Bildern dazu
 
 ## Benutzung
 
@@ -39,6 +39,7 @@ Im Sync-Ordner entstehen:
 | `luftraum-tool/changes.json` | Änderungen seit dem vorigen Datenstand (neu/geändert/weggefallen), bis „Als gesehen markieren“ |
 | `airspace/<name>.txt` | je Luftraum-Stand eine OpenAir-Datei (Original minus Löschliste) |
 | `waypoints/<name>.cup` | je Flugplatz-Stand eine Wegpunktdatei (SeeYou CUP) |
+| `waypoints/<name>-details.txt`, `<name>-bilder/` | auf Wunsch: Wegpunkt-Details mit Bildern für XCSoar („WPT A/F-Details“) |
 
 **Als App installieren:** In Chrome über das Installieren-Symbol in der Adressleiste
 (oder Menü → „Streamen, speichern und teilen“ → „Seite als App installieren“),

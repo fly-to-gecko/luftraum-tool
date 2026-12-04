@@ -74,3 +74,17 @@ test('CUPX ersetzt gleichnamige CUP beim Import; Dateiname .cupx erlaubt', () =>
   assert.ok(isValidExportName('wiesen.cup', 'airport'));
   assert.ok(!isValidExportName('wiesen.cupx', 'airspace'));
 });
+
+test('XCSoar-Details-Datei: [CODE] + image=, höchstens 5 Bilder', async () => {
+  const { writeWaypointDetails } = await import('../core/cup.js');
+  const bytes = sampleCupx();
+  const { items, index } = await parseCupx(bytes, { file: 'w.cupx' });
+  const r = writeWaypointDetails(items, () => ({ bytes, index }), 'waypoints/wiesen-bilder');
+  assert.equal(r.text, '[AITO0020]\nimage=waypoints/wiesen-bilder/1_20_osm.jpg\nimage=waypoints/wiesen-bilder/2_20.jpg\n\n'
+    + '[AMPU0021]\nimage=waypoints/wiesen-bilder/1_21_osm.jpg\n');
+  assert.equal(r.waypoints, 2);
+  assert.deepEqual(r.pictures.map((p) => p.file), ['1_20_osm.jpg', '2_20.jpg', '1_21_osm.jpg']);
+  const many = { ...items[0], custom: { ...items[0].custom, cup: { ...items[0].custom.cup, pics: Array(7).fill('2_20.jpg').join(';') } } };
+  assert.equal(writeWaypointDetails([many], () => ({ bytes, index }), 'p').text.split('image=').length - 1, 5);
+  assert.equal(writeWaypointDetails(items, () => null, 'p').missing, 3);
+});

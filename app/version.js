@@ -10,5 +10,6 @@
 // 0.9.0 CUPX: Import mit Bildern (Anzeige im Info-Fenster), Export-Format CUP/CUPX je Flugplatz-Stand.
 // 0.9.1 Kategorie-Filter: Option „Sonstige“ (ohne Kategorie, auch openAIP-Flugplätze).
 // 0.9.2 Filter „Eigene Wegpunkte: Art“ (Wegpunkt, Berggipfel, Meldepunkt … aus der CUP-Stil-Spalte).
-export const APP_VERSION = '0.9.2';
+// 0.10.0 Bilder für XCSoar: Details-Datei (WPT A/F-Details, image=) + Bilderordner je CUP-Stand.
+export const APP_VERSION = '0.10.0';
 export const APP_STAGE = 'Beta';

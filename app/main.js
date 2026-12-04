@@ -9,7 +9,7 @@ import {
 } from './storage.js';
 import { fetchCountryAirspaces, fetchCountryAirports, checkCountry, OpenAipError } from '../core/openaip.js';
 import { mergeSnapshot, countryFetchedAt, countriesOf, hasAirports } from '../core/snapshot.js';
-import { writeCup, writeCupx } from '../core/cup.js';
+import { writeCup, writeCupx, writeWaypointDetails } from '../core/cup.js';
 import { readZipIndex, entryData } from '../core/zip.js';
 import {
   AIRPORT_GROUPS, AIRPORT_TYPE_FILTERS, AIRPORT_PROP_FILTERS, airportGroup, describeAirportType, describeRunways,
@@ -479,6 +479,8 @@ function renderSelectionBar() {
   if (document.activeElement !== $('export-name')) $('export-name').value = sel.exportName;
   $('export-format-row').hidden = kindOf(sel) !== 'airport';
   $('export-format').value = /\.cupx$/i.test(sel.exportName) ? 'cupx' : 'cup';
+  $('export-pictures-row').hidden = kindOf(sel) !== 'airport' || /\.cupx$/i.test(sel.exportName);
+  $('export-pictures').checked = !!sel.pictures;
   const ext = state.extDirs.get(sel.id);
   $('export-dir').textContent = ext
     ? `${ext.name} (außerhalb des XCSoar-Ordners, nur in diesem Browser gemerkt)`
@@ -580,6 +582,52 @@ async function resetExportDir() {
   tryDecisions(() => updateSelectionMeta(state.decisions, sel.id, { exportDir: null }));
   renderSelectionBar();
   setStatus($('export-status'), `Zielordner: ${targetPath(activeSel())} (Standard)`);
+}
+
+/** Bilder für XCSoar (Details-Datei) je Stand ein/aus. */
+function changeExportPictures() {
+  const on = $('export-pictures').checked;
+  tryDecisions(() => updateSelectionMeta(state.decisions, activeSel().id, { pictures: on }));
+  const { details, picDir } = detailsPaths(activeSel());
+  setStatus($('export-status'), on
+    ? `Beim Schreiben kommen dazu: ${details} und die Bilder in ${picDir}/. In XCSoar einmalig unter Konfiguration → System → Standortdateien bei `
+      + `„WPT A/F-Details“ die Datei „${details.split('/').pop()}“ eintragen.`
+    : '');
+  renderSelectionBar();
+}
+
+/** Pfade der XCSoar-Details-Datei und des Bilderordners eines Stands (relativ zum XCSoar-Ordner). */
+function detailsPaths(sel) {
+  const dir = exportDirOf(sel);
+  const base = sel.exportName.replace(/\.cupx?$/i, '');
+  const pre = dir ? `${dir}/` : '';
+  return { details: `${pre}${base}-details.txt`, picDir: `${pre}${base}-bilder` };
+}
+
+/** Details-Datei und Bilder für XCSoar schreiben; Bilder, die nicht mehr gebraucht werden, löschen. */
+async function exportPictures(sel, kept) {
+  if (state.extDirs.get(sel.id)) return '   Bilder für XCSoar nur im XCSoar-Ordner möglich (Zielordner liegt außerhalb) – übersprungen.';
+  if (state.store?.kind !== 'folder') return '   Bilder für XCSoar brauchen den XCSoar-Ordner – übersprungen.';
+  for (const a of kept) if (picNames(a).length) await loadArchive(a);
+  const { details, picDir } = detailsPaths(sel);
+  const r = writeWaypointDetails(kept, (a) => state.archives.get(importOf(a)?.archive) ?? null, picDir);
+  const want = new Set(r.pictures.map((p) => p.file));
+  let written = 0;
+  for (const p of r.pictures) {
+    const have = await state.store.readFile(`${picDir}/${p.file}`);
+    if (have && have.size === p.entry.size) continue; // schon da
+    await state.store.writeBytes(`${picDir}/${p.file}`, await entryData(p.archive.bytes, p.entry));
+    written++;
+  }
+  let deleted = 0;
+  for (const name of await state.store.list(picDir)) {
+    if (!want.has(name)) { await state.store.remove(`${picDir}/${name}`); deleted++; }
+  }
+  await state.store.writeText(details, r.text);
+  return `   Bilder für XCSoar: ${r.waypoints} Wegpunkte mit ${r.pictures.length} Bildern → ${details}`
+    + ` (${written} Bilder neu geschrieben${deleted ? `, ${deleted} alte gelöscht` : ''})`
+    + (r.missing ? `, ${r.missing} Bilder nicht gefunden (CUPX neu importieren)` : '')
+    + `\n   In XCSoar einmalig unter Konfiguration → System → Standortdateien bei „WPT A/F-Details“ „${details.split("/").pop()}“ eintragen.`;
 }
 
 /** Format CUP/CUPX: tauscht die Endung des Dateinamens. */
@@ -1524,7 +1572,8 @@ async function exportSelection(sel) {
   const where = await store.writeText(path, text);
   written_.add(key);
   settings.set('writtenFiles', [...written_]);
-  return `„${sel.name}“: ${written} ${KIND[k].many} → ${where}`
+  const pics = k === 'airport' && sel.pictures ? `\n${await exportPictures(sel, kept)}` : '';
+  return `„${sel.name}“: ${written} ${KIND[k].many} → ${where}${pics}`
     + (skipped.length ? `\n   ${skipped.length} übersprungen (fehlerhafte Geometrie): ${skipped.map((s) => s.name).join(', ')}` : '');
 }
 
@@ -1644,6 +1693,7 @@ function buildControls() {
   $('sel-save').addEventListener('click', saveStand);
   $('sel-load').addEventListener('click', () => $('sel-file').click());
   $('export-format').addEventListener('change', changeExportFormat);
+  $('export-pictures').addEventListener('change', changeExportPictures);
   $('custom-import').addEventListener('click', () => $('custom-file').click());
   $('custom-file').addEventListener('change', async (e) => {
     const files = [...e.target.files];

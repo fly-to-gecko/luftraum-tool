@@ -108,6 +108,46 @@ export function writeCup(airports) {
   return { text: `${CUP_HEADER}\n${lines.join('\n')}\n`, written: lines.length, skipped };
 }
 
+/** XCSoar zeigt je Wegpunkt höchstens so viele Bilder aus der Details-Datei. */
+export const XCSOAR_MAX_IMAGES = 5;
+
+/**
+ * XCSoar-Wegpunkt-Details („WPT A/F-Details“, z. B. airfields.txt) mit Bildern.
+ * Je Wegpunkt mit Bildern ein Abschnitt „[CODE]“ (XCSoar findet den Wegpunkt über Name oder
+ * Kurzname = CUP-Spalte code) und Zeilen „image=<Pfad>“. Die Pfade gelten in XCSoar relativ zum
+ * Hauptordner, deshalb picDir relativ dazu (z. B. „waypoints/wiesen-bilder“). Ohne Text: XCSoar zeigt
+ * die Beschreibung ohnehin aus der CUP-Datei.
+ * @param {(a: object) => { bytes: Uint8Array, index: object[] } | null} archiveOf
+ * @returns {{ text: string, pictures: { file: string, archive: object, entry: object }[], waypoints: number, missing: number }}
+ */
+export function writeWaypointDetails(airports, archiveOf, picDir) {
+  const sections = [];
+  const pictures = new Map(); // Dateiname (klein) → { file, archive, entry }
+  let missing = 0;
+  for (const a of airports) {
+    const names = picNames(a);
+    if (!names.length) continue;
+    const arch = archiveOf(a);
+    const lines = [];
+    for (const n of names) {
+      const entry = arch && findPic(arch.index, n);
+      if (!entry) { missing++; continue; }
+      if (lines.length >= XCSOAR_MAX_IMAGES) break;
+      // gleicher Name aus einer anderen Datei mit anderem Inhalt → umbenennen
+      let file = n.replace(/[^\w.\-]+/g, '_');
+      for (let i = 2; pictures.has(file.toLowerCase()) && pictures.get(file.toLowerCase()).entry.crc !== entry.crc; i++) {
+        file = `${i}_${n.replace(/[^\w.\-]+/g, '_')}`;
+      }
+      pictures.set(file.toLowerCase(), { file, archive: arch, entry });
+      lines.push(`image=${picDir}/${file}`);
+    }
+    if (!lines.length) continue;
+    const key = String(a.custom?.cup?.code || a.name || '').replace(/[\]\r\n]/g, '').trim();
+    if (key) sections.push(`[${key}]`, ...lines, '');
+  }
+  return { text: sections.join('\n'), pictures: [...pictures.values()], waypoints: sections.filter((l) => l.startsWith('[')).length, missing };
+}
+
 /**
  * SeeYou-CUPX: ZIP mit den Bildern (Pics/…) und dahinter ZIP mit POINTS.CUP (wie SeeYou/streckenflug.at).
  * Die Bilder werden gepackt aus der importierten CUPX übernommen, nur für die enthaltenen Wegpunkte.

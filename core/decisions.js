@@ -151,7 +151,7 @@ export function addSelection(decisions, { name, exportName, copyFrom = null, kin
   return { decisions: { ...decisions, updatedAt: now.toISOString(), selections: [...decisions.selections, sel] }, id: sel.id };
 }
 
-export function updateSelectionMeta(decisions, id, { name, exportName, exportDir }, { now = new Date() } = {}) {
+export function updateSelectionMeta(decisions, id, { name, exportName, exportDir, pictures }, { now = new Date() } = {}) {
   const sel = getSelection(decisions, id);
   const next = { ...sel };
   if (name !== undefined) {
@@ -162,6 +162,8 @@ export function updateSelectionMeta(decisions, id, { name, exportName, exportDir
     checkExportName(decisions, exportName, id, kindOf(sel));
     next.exportName = exportName.trim();
   }
+  if (pictures === false) delete next.pictures; // Bilder für XCSoar (Details-Datei) mitschreiben
+  else if (pictures === true) next.pictures = true;
   if (exportDir === null) delete next.exportDir; // zurück zum Standard
   else if (exportDir !== undefined) next.exportDir = normalizeDir(exportDir);
   return replaceSelection(decisions, next, now);
